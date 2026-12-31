@@ -2633,6 +2633,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // {漢字|よみ} → ふりがな付きの表示
 // 1つの<span>で包む（ボタンなどflexの中で、漢字だけ下がって見えるのを防ぐ）
 const rb=s=>{const h=esc(s).replace(/\{([^|{}]+)\|([^|{}]+)\}/g,'<ruby>$1<rt>$2</rt></ruby>');return h.includes('<ruby>')?`<span class="rb">${h}</span>`:h};
+const wid=x=>{let n=base(x).length;x.replace(/\{([^|{}]+)\|([^|{}]+)\}/g,(_,k,r)=>{n+=Math.max(0,r.length*.5-k.length)});return n};
 const base=s=>s.replace(/\{([^|{}]+)\|[^|{}]+\}/g,'$1');
 const pic=k=>`<svg class="pic" viewBox="0 0 100 80" aria-hidden="true">${PICS[k]||PICS.talk}</svg>`;
 // 先生が書く「雪《ゆき》で遊《あそ》んだ」→ {雪|ゆき}で{遊|あそ}んだ
@@ -2733,7 +2734,7 @@ const start=()=>show('start',()=>{if(location.hash==='#sensei')try{history.repla
 });
 
 /* ---------- ビンゴの画面 ---------- */
-const cellHTML=(i,j,tag='button')=>{const t=T[i],c=S.cells[i],on=!!c,L=Math.max(...t.s.split('/').map(x=>base(x).length));
+const cellHTML=(i,j,tag='button')=>{const t=T[i],c=S.cells[i],on=!!c,L=Math.max(...t.s.split('/').map(wid));
   const lines=t.own?wrapOwn(t.s):t.s.split('/').map(rb).join('<br>'),l2=t.own?Math.min(8,Math.ceil(base(t.s).length/Math.ceil(base(t.s).length/7))):L;
   const cls=['cell',on?'on':'',t.free?'free':'',i===12?'ask':'',j.in.has(i)?'bg':'',j.re.has(i)?'reach':''].join(' ');
   return`<${tag} ${tag==='button'?'type="button"':''} class="${cls}" data-i="${i}" data-l="${l2}" aria-label="${esc(base(t.s).replace('/',''))}${on?'（サインずみ）':j.re.has(i)?'（リーチ）':''}"><span class="t ${t.own&&!inFont(base(t.s))?'sysf':''}">${lines}</span><span class="p">${pic(t.id)}${on?`<span class="sg">${ink(c.v)}</span>`:''}</span>${j.re.has(i)?'<span class="rl">リーチ</span>':''}</${tag}>`};
