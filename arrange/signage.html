@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<!--
+【AIへ】これは学校の先生が配っている「学校サイネージ」の、アレンジ用のファイルです。
+・このHTMLファイル1つだけで動きます。外のファイルや部品は足さないでください。
+・先生に頼まれた所だけを変え、ほかの動きと見た目は残してください。
+・返すときは、省略のない、そのまま開けるHTMLファイル1つにしてください。「以下同じ」などと略さないでください。
+・色と形＝style の部分、画面の種類と順番＝const SCR、1枚の長さ（秒）＝const DUR、表紙＝function rCover、お知らせ＝function rNotice、設定の画面＝function drawSet
+・画面を足すとき＝section の要素、SCR、DUR、has()、render() の全部に足す
+・設定を足すとき＝blank() と clean() の両方に足す（clean() にないものは、開き直すと消える）。画面の一覧（on）に新しい画面がない古い設定でも、その画面が出るようにする
+・あわせて直す所＝$('set') の入力とボタンの処理、pack()、drawMove()、fromLink()、sample()、「全部消す」の説明
+・const EMBED の行は、変えずにそのまま残す（「ファイルに保存」で使う）
+-->
+
+<meta charset="UTF-8">
+<title>学校サイネージ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="学校名と行事を入れるだけで使える、学校用の電子掲示板です。">
+<!-- 文字: Zen Kaku Gothic New Bold（使う字だけにしぼったもの） Copyright 2022 The Zen Kaku Gothic Project Authors (https://github.com/googlefonts/zen-kakugothic) / SIL Open Font License 1.1 (https://openfontlicense.org) -->
+<style>:root{--panel:rgba(10,18,36,.62);--ink:#f6f9fd;--soft:rgba(246,249,253,.84);--acc:#ffd166;--acc2:#8fe3cd;--warn:#ffb3a7;--line:rgba(246,249,253,.24);
+--f:'ZenKakuB','BIZ UDPGothic','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans JP',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--f);font-weight:700;color:var(--ink);background:#2f6bb8;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+#sky{position:fixed;top:0;right:0;bottom:0;left:0;z-index:0}
+/* 画面は 1920×1080 で組み、機械の大きさに合わせて縮める */
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;z-index:1;overflow:hidden}
+.slide{position:absolute;top:0;right:0;bottom:0;left:0;padding:52px 64px 64px;opacity:0;visibility:hidden;transition:opacity 1s ease,visibility 0s 1s;display:flex;flex-direction:column}
+.slide.active{opacity:1;visibility:visible;transition:opacity 1s ease}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:24px}
+#corner{position:absolute;top:18px;right:64px;z-index:9;text-align:center;padding:6px 28px 8px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}
+#corner .t{font-size:54px;line-height:1.1;letter-spacing:.02em}
+#corner .d{font-size:30px;line-height:1.25;color:var(--soft)}
+#dots{position:absolute;left:0;right:0;bottom:10px;z-index:9;text-align:center;line-height:1}
+#dots button{width:40px;height:40px;background:none;border:0;cursor:pointer;position:relative}
+#dots button::after{content:'';position:absolute;left:12px;top:12px;width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.45)}
+#dots button.on::after{background:var(--acc)}
+h2{font-size:54px;line-height:1.3;margin:8px 0 34px;padding-right:330px}
+#s-cover{justify-content:center}
+.school{font-size:58px;line-height:1.3;padding-right:330px;letter-spacing:.03em}
+.date{font-size:136px;line-height:1.15;margin-top:6px}
+.wline{font-size:40px;color:var(--soft);margin-top:4px}
+.row{display:flex;margin-top:32px}
+.row .card{padding:24px 40px;margin-right:32px}
+.row .card:last-child{margin-right:0}
+.cdn{font-size:96px;line-height:1.1;color:var(--acc)}
+.cdl{font-size:36px;line-height:1.4}
+.cdm{font-size:38px;line-height:1.5;display:flex;align-items:center}
+.today{padding:26px 44px 30px;margin-top:32px}
+.lab{font-size:30px;color:var(--acc2);line-height:1.4}
+.tm{font-size:46px;line-height:1.45;margin-top:4px}
+.ts{font-size:34px;color:var(--soft);line-height:1.5;margin-top:4px}
+.ev{display:inline-block;margin-right:44px}
+#s-weather>.card{margin-bottom:22px;flex:none}
+.wx{display:flex;align-items:center;padding:24px 48px}
+.wx svg{width:190px;height:190px;flex:none;margin-right:52px}
+.wp{font-size:38px;line-height:1.4;color:var(--soft)}
+.wt{font-size:124px;line-height:1.1}
+.wd1{font-size:52px;line-height:1.35}
+.wr{font-size:42px;line-height:1.5}
+.wx>div+div{margin-left:80px}
+.wx.sm{padding:10px 48px}.wx.sm svg{width:130px;height:130px}.wx.sm .wt{font-size:84px}.wx.sm .wd1{font-size:44px}.wx.sm .wr{font-size:38px}.wx.sm .wp{font-size:32px}
+.al{padding:20px 40px;font-size:34px;line-height:1.5}
+.al p+p{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.ty{color:var(--warn)}
+.qk{padding:18px 40px;border:3px solid #ff9f43;font-size:36px;line-height:1.45}
+.qk b{color:#ffc98a}
+.dt{flex:none;display:grid;grid-template-columns:repeat(4,1fr);grid-gap:22px}
+.dt>div{text-align:center;padding:16px 12px 18px}
+.dt .past{opacity:.55}
+.dt .l{font-size:38px;color:var(--acc);line-height:1.3}
+.dt .l small{font-size:30px;color:var(--soft);margin-left:12px}
+.dt .m{display:flex;align-items:center;justify-content:center;margin-top:4px}
+.dt svg{width:76px;height:76px;margin-right:16px}
+.dt .m span{font-size:66px;line-height:1.2}
+.dt .x{font-size:34px;line-height:1.35}
+.dt .w{font-size:30px;line-height:1.4;color:var(--soft)}
+.dt .w.s{color:var(--warn)}
+.src{position:absolute;left:68px;bottom:14px;font-size:24px;line-height:1.5;color:#fff;text-shadow:0 1px 4px rgba(0,20,60,.9)}
+.src a,.al a,.qk a{color:inherit}
+.wk{display:grid;grid-gap:20px;flex:1;min-height:0;margin-bottom:8px}
+.wc{padding:16px 14px 14px;display:flex;flex-direction:column;min-width:0;min-height:0}
+.wc.tdy{outline:6px solid var(--acc);outline-offset:-2px}
+.wc .h{font-size:56px;color:var(--acc);text-align:center;line-height:1.2}
+.wc .h small{display:block;font-size:36px;color:var(--ink);line-height:1.3}
+.wc hr{border:0;border-top:2px solid var(--line);margin:10px 0 14px}
+.wc ul{list-style:none;flex:1;min-height:0;overflow:hidden;writing-mode:vertical-rl;text-orientation:mixed}
+.wc li{line-height:1.45;margin-left:.35em}
+.wc li.hol{color:#ffb3b3}
+.wc li.no{color:var(--soft)}
+.tc{text-combine-upright:all;-webkit-text-combine:horizontal}
+.up{text-orientation:upright}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-gap:8px;flex:1;min-height:0;padding:16px 20px 18px;margin-bottom:8px}
+.ch{text-align:center;font-size:36px;line-height:1.2}
+.sat{color:#a9cdff}.sun,.hol .cn{color:#ffb0b0}
+.cc{border-radius:12px;padding:2px 12px 4px;background:rgba(255,255,255,.08);overflow:hidden;min-height:0}
+.cc.bl{background:none}
+.cn{font-size:38px;line-height:1.2}
+.ce{font-size:29px;line-height:1.28;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:break-all}
+.cal.w6 .ce{font-size:27px;line-height:1.2}.cal.w6 .cn{font-size:34px;line-height:1.1}
+.cc.now{background:var(--acc);color:#1d1600}.cc.now .cn{color:#1d1600}
+.nl>div{padding:24px 40px;margin-bottom:22px;font-size:50px;line-height:1.45;display:flex}
+.nl i{font-style:normal;color:var(--acc);margin-right:24px;flex:none}
+#sample{position:absolute;right:350px;top:34px;z-index:10;background:#fff;color:#123a73;font-size:28px;line-height:1.4;padding:8px 28px 10px;border-radius:99px;white-space:nowrap}
+/* ボタン（手元の大きさのまま） */
+#menu{position:fixed;right:14px;bottom:12px;z-index:20;transition:opacity .5s}
+.b{display:inline-block;min-height:46px;padding:9px 20px 10px;border-radius:99px;border:2px solid #123a73;background:#fff;color:#123a73;font-size:17px;line-height:1.4;cursor:pointer;text-align:center;text-decoration:none}
+.b.p{background:#123a73;color:#fff}
+.b.r{border-color:#b3261e;color:#b3261e}
+.b[disabled]{opacity:.5;cursor:default}
+#menu .b{margin-left:8px;box-shadow:0 2px 10px rgba(0,20,60,.35)}
+body.idle #menu{opacity:0;pointer-events:none}
+body.idle{cursor:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ff9f1c;outline-offset:2px}
+#hint{position:fixed;left:16px;right:16px;z-index:5;font-size:17px;line-height:1.7;background:#fff;color:#1d2b44;border-radius:18px;padding:16px 20px;display:none}
+#hint h1{font-size:22px;line-height:1.5;color:#123a73}
+body.tall #hint{display:block}
+body.tall #menu{left:16px;right:16px;bottom:14px;text-align:center}
+body.tall #menu .b{margin:4px}
+/* 設定・使い方 */
+.ov{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:#eef3fa;color:#1d2b44;overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:18px;line-height:1.7}
+.bar{position:sticky;top:0;z-index:2;background:#123a73;color:#fff;padding:10px 20px;display:flex;align-items:center;flex-wrap:wrap}
+.bar h1{font-size:24px;line-height:1.5;flex:1 1 130px}
+.bar .st{font-size:15px;margin-right:14px}
+.bar .b{border-color:#fff}
+.in{max-width:960px;margin:0 auto;padding:18px 16px 60px}
+.bx{background:#fff;border-radius:18px;padding:18px 22px 22px;margin-bottom:18px}
+.bx h3{font-size:22px;line-height:1.5;color:#123a73}
+.bx p,.bx li{font-size:17px}
+.bx ol,.bx ul{padding-left:1.5em}.bx li{margin-top:6px}
+.bx .b{margin:10px 8px 0 0}
+label.q{display:block;margin-top:10px;font-size:17px}
+input[type=text],input[type=date],select,textarea{width:100%;min-height:46px;border:2px solid #9db0cb;border-radius:10px;padding:8px 12px;background:#fff;color:#1d2b44;font-size:18px;line-height:1.5}
+textarea{min-height:170px;resize:vertical;display:block}
+input::placeholder,textarea::placeholder{color:#6b7c96}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 210px;grid-gap:0 14px}
+.mn{display:flex;align-items:center;justify-content:space-between;margin:12px 0 8px}
+.mn b{font-size:22px}.mn .b{margin:0}
+.dr{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;padding:3px 0}
+.dr span{font-size:18px;line-height:1.3}.dr small{display:block;font-size:13px;color:#b3261e}
+.dr.su span{color:#b3261e}.dr.sa span{color:#1a5fc4}.dr.td{background:#fff3cd;border-radius:10px}
+.nr{display:grid;grid-template-columns:minmax(0,1fr) 190px;grid-gap:0 12px;margin-top:8px}
+.ck label{display:inline-flex;align-items:center;min-height:46px;margin-right:24px;font-size:18px;cursor:pointer}
+.ck input{width:24px;height:24px;margin-right:8px}
+.msg{min-height:1.7em;font-size:16px;color:#0b6b3a;margin-top:6px}.msg.ng{color:#b3261e}
+.note{font-size:15px!important;color:#45546d}
+#ask{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:rgba(5,15,35,.65);display:flex;align-items:center;justify-content:center;padding:20px}
+#ask>div{background:#fff;color:#1d2b44;border-radius:20px;padding:26px;max-width:520px;font-size:19px;line-height:1.7;text-align:center}
+#ask .b{margin:16px 6px 0}
+@media(max-width:600px){.two,.nr{grid-template-columns:minmax(0,1fr)}.nr{padding-bottom:10px;border-bottom:1px solid #d5deeb}.dr{grid-template-columns:78px minmax(0,1fr)}.bx{padding:16px 16px 20px}.bar .st{order:3}}
+@media(prefers-reduced-motion:reduce){.slide,.slide.active{transition:none}}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="stage">
+<div id="corner"><div class="t" id="c-t">--:--</div><div class="d" id="c-d"></div></div>
+<div id="sample" hidden>見本です。「設定」で学校名と行事を入れてください</div>
+<section class="slide" id="s-cover"></section>
+<section class="slide" id="s-weather"></section>
+<section class="slide" id="s-week"></section>
+<section class="slide" id="s-cal"></section>
+<section class="slide" id="s-notice"></section>
+<div id="dots"></div>
+</div>
+<div id="hint"><h1>学校サイネージ</h1><p>上は、大きな画面に映したときの見え方です。</p><p>「設定」で学校名と行事を入れ、「設定を送る」で学校のパソコンや電子黒板へ送れます。</p></div>
+<div id="menu"><button class="b p" id="m-set">設定</button><button class="b" id="m-move">設定を送る</button><button class="b" id="m-help">使い方</button><button class="b" id="m-full">全画面</button></div>
+<div class="ov" id="set" hidden></div>
+<div class="ov" id="help" hidden></div>
+<div class="ov" id="move" hidden></div>
+<div id="ask" hidden><div><p id="ask-t"></p><button class="b p" id="ask-y"></button><button class="b" id="ask-n"></button></div></div>
+<script>
+const HELP="<div class=\"bx\"><h3>はじめ方<\/h3><ol><li>映したいパソコンや電子黒板で、このページを開きます。スマホで開いたときは「設定を送る」でリンクを送ります。<\/li><li>「設定」で、学校名と行事を入れます。入れたそばから保存されます。<\/li><li>「全画面」を押します。あとは画面がひとりでに切りかわります。<\/li><\/ol><p class=\"note\">「設定」などのボタンは、しばらくすると消えます。マウスを動かすか、画面にさわると出ます。← → のキーでも画面を送れます。<\/p><\/div><div class=\"bx\"><h3>入れたものが残る場所<\/h3><ul><li>学校名や行事は、<b>入れた機械の、そのブラウザの中だけ<\/b>に残ります。ほかの機械には、ひとりでには移りません。<\/li><li>別の機械で使うときは「設定を送る」で、リンクかファイルにして移します。あとで直したときは、もう一度送ります。<\/li><li>ブラウザの履歴やデータを消すと、設定も消えます。電源を切ると元にもどる機械でも消えます。そのときは、<b>設定入りのリンクをお気に入りに入れておく<\/b>か、ファイルから開くと安心です。<\/li><\/ul><\/div><div class=\"bx\"><h3>気をつけること<\/h3><ul><li>設定入りのリンクやファイルを受け取った人は、中の学校名と行事を読めます。送る相手に気をつけてください。<\/li><li>子どもの名前など、見られて困ることは書かないでください。<\/li><li>画面が暗くなる機械では、機械の「スリープ」や「画面を消す時間」を長くしてください。<\/li><li>警報や地震の表示はおくれることがあります。子どもの安全に関わる判断は、気象庁や市町村の発表で確かめてください。<\/li><\/ul><\/div><div class=\"bx\"><h3>天気などの出どころ<\/h3><p>天気：<a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com<\/a>（CC BY 4.0、表示用に加工）。警報・台風・地震：<a href=\"https://www.jma.go.jp/\" target=\"_blank\" rel=\"noopener\">気象庁ホームページ<\/a>の情報を加工して表示。天気は、市町村の役所あたりの予報です。<\/p><p class=\"note\">天気などを取りに行くとき、選んだ地域だけを相手のサイトに伝えます。学校名や行事は送りません。ネットにつながらないときは、天気の画面だけ出ません。<\/p><\/div>";
+
+/* もとのHTMLを先に取っておく（「ファイルで残す」で使う） */
+const SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const EMBED = /*CFG*/null/*END*/;      /* ファイルで残したときは、ここに設定が入る */
+const PUB = '';                 /* 公開しているアドレス */
+const PREVIEW = false;           /* お試し版だけ true */
+const KEY = 'gakko-signage-v1';
+const $ = id => document.getElementById(id);
+const WD = ['日','月','火','水','木','金','土'];
+const esc = s => String(s == null ? '' : s).replace(/～/g,'〜').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const day0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addD = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const toD = k => { const a = k.split('-').map(Number); return new Date(a[0], a[1]-1, a[2]); };
+const okDate = k => /^\d{4}-\d{2}-\d{2}$/.test(k) && ymd(toD(k)) === k;
+const nowD = () => new Date();
+
+/* ---------- 地域（名前, 県, 緯度, 経度, 気象庁の区域番号） ---------- */
+const AREAS = [
+ ...[['大分市',33.24,131.61],['別府市',33.28,131.49],['中津市',33.60,131.19],['日田市',33.32,130.94],['佐伯市',32.96,131.90],['臼杵市',33.13,131.80],['津久見市',33.07,131.86],['竹田市',32.97,131.40],['豊後高田市',33.56,131.45],['杵築市',33.42,131.62],['宇佐市',33.53,131.35],['豊後大野市',32.98,131.58],['由布市',33.18,131.43],['国東市',33.56,131.73],['姫島村',33.72,131.65],['日出町',33.37,131.53],['九重町',33.23,131.19],['玖珠町',33.28,131.15]].map(a => [a[0],'大分県',a[1],a[2],'440000']),
+ ...[['札幌市','北海道',43.06,141.35,'016000'],['青森市','青森県',40.82,140.75],['盛岡市','岩手県',39.70,141.15],['仙台市','宮城県',38.27,140.87],['秋田市','秋田県',39.72,140.10],['山形市','山形県',38.25,140.34],['福島市','福島県',37.76,140.47],['水戸市','茨城県',36.37,140.47],['宇都宮市','栃木県',36.56,139.88],['前橋市','群馬県',36.39,139.06],['さいたま市','埼玉県',35.86,139.65],['千葉市','千葉県',35.61,140.11],['東京（新宿区）','東京都',35.69,139.70],['横浜市','神奈川県',35.44,139.64],['新潟市','新潟県',37.92,139.04],['富山市','富山県',36.70,137.21],['金沢市','石川県',36.56,136.66],['福井市','福井県',36.06,136.22],['甲府市','山梨県',35.66,138.57],['長野市','長野県',36.65,138.18],['岐阜市','岐阜県',35.42,136.76],['静岡市','静岡県',34.98,138.38],['名古屋市','愛知県',35.18,136.91],['津市','三重県',34.72,136.51],['大津市','滋賀県',35.02,135.85],['京都市','京都府',35.01,135.77],['大阪市','大阪府',34.69,135.50],['神戸市','兵庫県',34.69,135.20],['奈良市','奈良県',34.69,135.80],['和歌山市','和歌山県',34.23,135.17],['鳥取市','鳥取県',35.50,134.24],['松江市','島根県',35.47,133.05],['岡山市','岡山県',34.66,133.92],['広島市','広島県',34.39,132.46],['山口市','山口県',34.18,131.47],['徳島市','徳島県',34.07,134.55],['高松市','香川県',34.34,134.05],['松山市','愛媛県',33.84,132.77],['高知市','高知県',33.56,133.53],['福岡市','福岡県',33.59,130.40],['佐賀市','佐賀県',33.26,130.30],['長崎市','長崎県',32.75,129.88],['熊本市','熊本県',32.80,130.71],['大分市','大分県'],['宮崎市','宮崎県',31.91,131.42],['鹿児島市','鹿児島県',31.60,130.56,'460100'],['那覇市','沖縄県',26.21,127.68,'471000']]
+  .map((a,i) => [a[0],a[1],a[2],a[3],a[4] || pad(i+1)+'0000']).filter(a => a[2])
+];
+const area = () => AREAS.find(a => a[0] === C.area) || AREAS[0];
+
+/* ---------- 設定 ---------- */
+const SCR = [['cover','表紙'],['weather','天気'],['week','今週の予定'],['cal','今月のカレンダー'],['notice','お知らせ']];
+const blank = () => ({v:1, at:0, school:'', area:'大分市', cdn:'', cdd:'', ev:{}, nt:[], on:SCR.map(s => s[0])});
+const str = (x,n) => typeof x === 'string' ? x.slice(0,n) : '';
+function clean(o){                     /* 外から来た設定は、決まった形のものだけ通す */
+  if (!o || typeof o !== 'object') return null;
+  const c = blank();
+  c.at = Number(o.at) || 1; c.school = str(o.school,40);
+  if (AREAS.some(a => a[0] === o.area)) c.area = o.area;
+  c.cdn = str(o.cdn,30); c.cdd = okDate(str(o.cdd,10)) ? o.cdd : '';
+  if (o.ev && typeof o.ev === 'object') Object.keys(o.ev).slice(0,1500).forEach(k => { const t = str(o.ev[k],300); if (okDate(k) && t.trim()) c.ev[k] = t; });
+  if (Array.isArray(o.nt)) c.nt = o.nt.slice(0,6).map(n => ({t:str(n && n.t,120), d:okDate(str(n && n.d,10)) ? n.d : ''})).filter(n => n.t.trim());
+  if (Array.isArray(o.on)) { const on = SCR.map(s => s[0]).filter(k => o.on.indexOf(k) >= 0); if (on.length) c.on = on; }
+  return c;
+}
+let canStore = true;
+const rd = k => { try { return localStorage.getItem(k); } catch(e){ canStore = false; return null; } };
+const wr = (k,v) => { try { localStorage.setItem(k,v); return true; } catch(e){ canStore = false; return false; } };
+const parse = s => { try { return clean(JSON.parse(s)); } catch(e){ return null; } };
+let C = blank(), isSample = true;
+function save(){ C.at = Date.now(); isSample = false; const ok = wr(KEY, JSON.stringify(C)); stat(ok ? '保存しました' : 'この機械には残せません。「設定を送る」で残してください'); render(); }
+
+/* 見本（作りものの予定） */
+function sample(){
+  const c = blank(), t = nowD(), m = effMon(t), put = (d,s) => { const k = ymd(d); if (!holiday(k)) c.ev[k] = s; };
+  c.school = '見本小学校';
+  ['全校朝会','身体計測、クラブ活動','読み聞かせ、職員会議','避難訓練','学年集会'].forEach((s,i) => put(addD(m,i), s));
+  const y = t.getFullYear(), mo = t.getMonth(), L = new Date(y,mo+1,0).getDate(), S = ['委員会活動','','町たんけん','','音楽集会','','','大そうじ','','参観日'];
+  for (let d=1, n=0; d<=L; d++){ const x = new Date(y,mo,d), k = ymd(x); if (x.getDay()%6 && !c.ev[k]){ const s = S[n++ % S.length]; if (s) put(x,s); } }
+  c.cdn = '学習発表会'; c.cdd = ymd(addD(t,23)); c.nt = [{t:'ここに、みんなに知らせたいことを出せます',d:''},{t:'「いつまで」を入れると、その日をすぎたら消えます',d:''}];
+  return c;
+}
+
+/* ---------- 祝日（計算で出す） ---------- */
+const hCache = {};
+function holidays(y){
+  if (hCache[y]) return hCache[y];
+  const h = {}, p = (m,d,n) => h[ymd(new Date(y,m-1,d))] = n, mon = (m,n) => { const f = new Date(y,m-1,1).getDay(); return 1 + (8-f)%7 + (n-1)*7; }, eq = b => Math.floor(b + 0.242194*(y-1980)) - Math.floor((y-1980)/4);
+  p(1,1,'元日'); p(1,mon(1,2),'成人の日'); p(2,11,'建国記念の日'); p(2,23,'天皇誕生日'); p(3,eq(20.8431),'春分の日'); p(4,29,'昭和の日'); p(5,3,'憲法記念日'); p(5,4,'みどりの日'); p(5,5,'こどもの日');
+  p(7,mon(7,3),'海の日'); p(8,11,'山の日'); p(9,mon(9,3),'敬老の日'); p(9,eq(23.2488),'秋分の日'); p(10,mon(10,2),'スポーツの日'); p(11,3,'文化の日'); p(11,23,'勤労感謝の日');
+  Object.keys(h).sort().forEach(k => { const d = toD(k); if (d.getDay() === 0){ let x = addD(d,1); while (h[ymd(x)]) x = addD(x,1); h[ymd(x)] = '振替休日'; } });
+  Object.keys(h).forEach(k => { const a = ymd(addD(toD(k),1)), b = ymd(addD(toD(k),2)); if (h[b] && !h[a] && toD(a).getDay()) h[a] = '国民の休日'; });
+  return hCache[y] = h;
+}
+const holiday = k => holidays(+k.slice(0,4))[k] || '';
+const events = k => String(C.ev[k] || '').split(/[、\n]|　+/).map(s => s.trim()).filter(Boolean);
+
+/* ---------- 週（金曜16:30をすぎたら次の週。土日に行事があれば、それが終わってから） ---------- */
+function monday(d){ return addD(d, d.getDay() === 0 ? -6 : 1 - d.getDay()); }
+function lastDay(m){ return events(ymd(addD(m,6))).length ? 6 : events(ymd(addD(m,5))).length ? 5 : 4; }
+function effMon(n){ const m = monday(day0(n)), l = addD(m, lastDay(m)); return n >= new Date(l.getFullYear(), l.getMonth(), l.getDate(), 16, 30) ? addD(m,7) : m; }
+
+/* ---------- 表紙 ---------- */
+const ANNIV = {'01-11':'鏡開き','02-14':'バレンタインデー','02-22':'猫の日','03-03':'ひなまつり','03-14':'ホワイトデー','04-01':'エイプリルフール','06-04':'虫の日','06-10':'時の記念日','07-07':'七夕','07-10':'納豆の日','08-08':'そろばんの日','09-01':'防災の日','09-09':'重陽の節句','10-10':'目の愛護デー','10-31':'ハロウィン','11-15':'七五三','12-24':'クリスマスイブ','12-25':'クリスマス','12-31':'大晦日'};
+const WORDS = ['今日も一日、よろしくお願いします。','今日という日を、大切に過ごしましょう。','小さな積み重ねが、大きな一日をつくります。','今日も笑顔で、よろしくお願いします。','一歩ずつ、今日も進んでいきましょう。','今日はどんな一日になるでしょうか。','今日も子どもたちと、よい一日を。'];
+function rCover(n){
+  const k = ymd(n), ev = events(k), hol = holiday(k), md = (n.getMonth()+1)+'月'+n.getDate()+'日';
+  let cd = '';
+  if (C.cdn && C.cdd){
+    const t = toD(C.cdd), left = Math.round((t - day0(n))/864e5), nm = esc(C.cdn);
+    if (left >= 0){
+      const msg = left > 10 ? '一日一日、無理せずいきましょう。' : left > 3 ? 'もうすぐです。あと少し！' : left > 0 ? 'いよいよです！' : '今日は、' + nm + 'です！';
+      cd = '<div class="row"><div class="card"><div class="cdn">' + (left ? 'あと' + left + '日' : '本日') + '</div><div class="cdl">' + nm + '（' + (t.getMonth()+1) + '/' + t.getDate() + '）' + (left ? 'まで' : '') + '</div></div><div class="card cdm">' + msg + '</div></div>';
+    }
+  }
+  const an = hol || ANNIV[k.slice(5)], doy = Math.round((day0(n) - new Date(n.getFullYear(),0,1))/864e5);
+  const top = ev.length ? '<div class="lab">今日の予定</div><div class="tm">' + ev.slice(0,6).map(e => '<span class="ev">' + esc(e) + '</span>').join('') + '</div><div class="ts">' + (an ? '今日は「' + an + '」' : WORDS[doy % WORDS.length]) + '</div>'
+    : '<div class="lab">今日は</div><div class="tm">' + (an ? '「' + an + '」' : md) + '</div><div class="ts">' + WORDS[doy % WORDS.length] + '</div>';
+  $('s-cover').innerHTML = '<div class="school">' + esc(C.school || '学校名') + '　今日の連絡</div><div class="date">' + md + '（' + WD[n.getDay()] + '）</div><div class="wline">' + n.getFullYear() + '年　' + (n.getMonth()+1) + '月の第' + Math.ceil(n.getDate()/7) + '週</div>' + cd + '<div class="card today">' + top + '</div>';
+}
+
+/* ---------- 今週の予定（縦書き） ---------- */
+function tate(s){                      /* 縦書きの中の数字と英字を読みやすくする */
+  return String(s).replace(/[０-９Ａ-Ｚａ-ｚ]/g, c => String.fromCharCode(c.charCodeAt(0)-65248)).split(/(\d+|[A-Za-z]+|[:：])/).map(p =>
+    /^\d{1,2}$/.test(p) ? '<span class="tc">' + p + '</span>' : /^\d+$/.test(p) || /^[A-Z]{1,4}$/.test(p) ? '<span class="up">' + p + '</span>' : p === ':' ? '：' : esc(p)).join('');
+}
+function rWeek(n){
+  const m = effMon(n), L = lastDay(m), next = m > day0(n), e = addD(m,L), f = d => (d.getMonth()+1)+'/'+d.getDate();
+  let h = '<h2>' + (next ? '来週' : '今週') + 'の予定（' + f(m) + '〜' + f(e) + '）</h2><div class="wk" style="grid-template-columns:repeat(' + (L+1) + ',minmax(0,1fr))">';
+  for (let i=0;i<=L;i++){
+    const d = addD(m,i), k = ymd(d), ev = events(k), hol = holiday(k), c = ev.length + (hol?1:0);
+    h += '<div class="card wc' + (k === ymd(n) ? ' tdy' : '') + '"><div class="h">' + WD[d.getDay()] + '<small>' + f(d) + '</small></div><hr><ul data-f="' + (c<2?62:c===2?58:c===3?50:c===4?44:38) + '">' + (hol ? '<li class="hol">' + hol + '</li>' : '') + ev.map(x => '<li>' + tate(x) + '</li>').join('') + (c ? '' : '<li class="no">特になし</li>') + '</ul></div>';
+  }
+  $('s-week').innerHTML = h + '</div>';
+  fit();
+}
+function fit(){ document.querySelectorAll('.wc ul').forEach(u => { let f = +u.dataset.f; u.style.fontSize = f + 'px'; while (f > 24 && (u.scrollWidth > u.clientWidth + 1 || u.scrollHeight > u.clientHeight + 1)){ f -= 2; u.style.fontSize = f + 'px'; } }); }
+
+/* ---------- 今月のカレンダー ---------- */
+function rCal(n){
+  const y = n.getFullYear(), m = n.getMonth(), s = new Date(y,m,1).getDay(), L = new Date(y,m+1,0).getDate(), rows = Math.ceil((s+L)/7);
+  let h = '<h2>' + y + '年' + (m+1) + '月</h2><div class="card cal' + (rows > 5 ? ' w6' : '') + '" style="grid-template-rows:auto repeat(' + rows + ',minmax(0,1fr))">' + WD.map((w,i) => '<div class="ch' + (i===0?' sun':i===6?' sat':'') + '">' + w + '</div>').join('');
+  for (let i=0;i<s;i++) h += '<div class="cc bl"></div>';
+  for (let d=1;d<=L;d++){
+    const k = ymd(new Date(y,m,d)), w = (s+d-1)%7, hol = holiday(k), t = (hol ? [hol] : []).concat(events(k));
+    h += '<div class="cc' + (hol?' hol':'') + (k===ymd(n)?' now':'') + '"><div class="cn' + (w===0?' sun':w===6?' sat':'') + '">' + d + '</div><div class="ce">' + esc(t.join('、')) + '</div></div>';
+  }
+  $('s-cal').innerHTML = h + '</div>';
+}
+
+/* ---------- お知らせ ---------- */
+const notices = n => C.nt.filter(x => x.t.trim() && (!x.d || x.d >= ymd(n)));
+function rNotice(n){ $('s-notice').innerHTML = '<h2>お知らせ</h2><div class="nl">' + notices(n).map(x => '<div class="card"><i>●</i><span>' + esc(x.t) + '</span></div>').join('') + '</div>'; }
+
+/* ---------- 天気（Open-Meteo）・警報など（気象庁） ---------- */
+const WC = {0:['快晴','sun'],1:['晴れ','sun'],2:['晴れ時々くもり','cs'],3:['くもり','cl'],45:['霧','fog'],48:['霧','fog'],51:['小雨','rain'],53:['雨','rain'],55:['強い雨','rain'],56:['みぞれ','rain'],57:['みぞれ','rain'],61:['雨','rain'],63:['雨','rain'],65:['大雨','rain'],66:['みぞれ','rain'],67:['みぞれ','rain'],71:['雪','snow'],73:['雪','snow'],75:['大雪','snow'],77:['雪','snow'],80:['にわか雨','rain'],81:['にわか雨','rain'],82:['激しいにわか雨','rain'],85:['にわか雪','snow'],86:['にわか雪','snow'],95:['雷雨','st'],96:['雷雨（ひょう）','st'],99:['雷雨（ひょう）','st']};
+const cloud = (f,y) => '<path transform="translate(0,' + y + ')" d="M46 40H18a12 12 0 1 1 2.4-23.8A15 15 0 0 1 50 23a8.700 8.700 0 0 1-4 17z" fill="' + f + '"/>';
+const ln = (c,w,a) => '<g stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round">' + a.map(p => '<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + p[2] + '" y2="' + p[3] + '"/>').join('') + '</g>';
+const IC = {sun:'<circle cx="32" cy="32" r="13" fill="#ffd166"/>' + ln('#ffd166',4,[[32,4,32,11],[32,53,32,60],[4,32,11,32],[53,32,60,32],[12,12,17,17],[47,47,52,52],[52,12,47,17],[17,47,12,52]]),
+ cs:'<circle cx="42" cy="20" r="12" fill="#ffd166"/>' + cloud('#eaf1f7',12), cl:cloud('#e2eaf1',6), rain:cloud('#d3dde6',-2) + ln('#9fd0f5',4,[[22,46,18,57],[34,46,30,57],[46,46,42,57]]), snow:cloud('#e2eaf1',-2) + ln('#fff',5,[[20,47,20,47],[33,47,33,47],[46,47,46,47],[26,57,26,57],[40,57,40,57]]), fog:ln('#dbe4ec',5,[[10,20,54,20],[6,32,58,32],[12,44,52,44]]), st:cloud('#b9c5d1',-4) + '<polygon points="34,36 24,50 31,50 27,61 41,45 33,45" fill="#ffd166"/>'};
+const svg = k => '<svg viewBox="0 0 64 64">' + IC[k] + '</svg>';
+const TIMES = [[7,'登校のころ'],[10,'中休みのころ'],[13,'昼休みのころ'],[15,'下校のころ']];
+let WX = null, AL = '', TY = 0, QK = null;
+const get = (u,ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000); return fetch(u,{signal:c.signal}).then(r => { clearTimeout(t); if (!r.ok) throw 0; return r.json(); }); };
+async function loadWx(){
+  const a = area();
+  try {
+    const j = PREVIEW ? fakeWx() : await get('https://api.open-meteo.com/v1/forecast?latitude=' + a[2] + '&longitude=' + a[3] + '&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code,wind_speed_10m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,weather_code&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=2');
+    if (a !== area()) return;
+    if (typeof j.current.temperature_2m !== 'number' || !j.hourly.time.length) throw 0;
+    WX = {j:j, at:Date.now(), a:a[0]};
+  } catch(e){ if (WX && (WX.a !== area()[0] || Date.now() - WX.at > 3*36e5)) WX = null; }
+  rWx(nowD()); if (!paused) show2();
+}
+function warn(h){
+  const s = h.map(x => x.trim()).filter((x,i,l) => x && !/^[^。]*解除します。?$/.test(x) && l.indexOf(x) === i), lv = x => /特別|危険|厳重|最大級/.test(x) ? 0 : /警戒/.test(x) ? 1 : 2;
+  s.sort((x,y) => lv(x) - lv(y)); if (!s.length) return '発表はありません';
+  let o = ''; for (const x of s){ if (o && (o + x).length > 110){ o += '　ほかにもあります。'; break; } o += x; } return o;
+}
+async function loadJma(){
+  const a = area(), B = 'https://www.jma.go.jp/bosai/';
+  if (PREVIEW){ AL = '（お試し版では、警報・地震・台風は出ません）'; rWx(nowD()); return; }
+  try {
+    /* 種類ごとの6つの発表がならんで届く。「解除します」だけのものは外し、警戒の強いものを先に出す */
+    const j = await get(B + 'warning/data/r8/' + a[4] + '.json'), h = (Array.isArray(j) ? j : [j]).map(x => x && x.headlineText).filter(x => typeof x === 'string');
+    if (a === area()) AL = h.length ? warn(h) : '取得できませんでした';
+  } catch(e){ if (a === area()) AL = '取得できませんでした'; }
+  try { const j = await get(B + 'typhoon/data/targetTc.json'); TY = Array.isArray(j) ? j.length : 0; } catch(e){ TY = 0; }
+  try {                                /* 12時間以内の、国内 震度4以上かM4.5以上、海外 M6.5以上だけ */
+    const L = await get(B + 'quake/data/list.json'), I = m => parseInt(m,10) || 0; let hit = null;
+    L.forEach(q => { const t = Date.parse(q.at), mg = parseFloat(q.mag), far = /遠地/.test(q.ttl || ''), dom = /震度|震源に関する/.test(q.ttl || ''); if (Date.now() - t > 432e5 || !(far ? mg >= 6.5 : dom && (I(q.maxi) >= 4 || mg >= 4.5))) return; if (!hit || t > hit.t) hit = {t:t, q:q, far:far}; });
+    QK = hit;
+  } catch(e){ QK = null; }
+  rWx(nowD());
+}
+function rWx(n){
+  const el = $('s-weather'); if (!WX){ el.innerHTML = ''; return; }
+  const a = area(), j = WX.j, tm = n.getHours() >= 16, key = ymd(addD(n, tm?1:0)), di = j.daily.time.indexOf(key); if (di < 0){ el.innerHTML = ''; return; }
+  const code = tm ? j.daily.weather_code[di] : j.current.weather_code, w = WC[code] || ['—','cl'], r = Math.round, mx = r(j.daily.temperature_2m_max[di]), mn = r(j.daily.temperature_2m_min[di]);
+  const dt = toD(key); let rain = false;
+  const cards = TIMES.map(t => {
+    const i = j.hourly.time.indexOf(key + 'T' + pad(t[0]) + ':00'); if (i < 0) return '';
+    const c = WC[j.hourly.weather_code[i]] || ['—','cl'], ms = r(j.hourly.wind_speed_10m[i]), pp = j.hourly.precipitation_probability ? j.hourly.precipitation_probability[i] : null;
+    if (pp >= 50 || c[1] === 'rain' || c[1] === 'st') rain = true;
+    return '<div class="card' + (!tm && n.getHours() > t[0] ? ' past' : '') + '"><div class="l">' + t[1] + '<small>' + t[0] + '時</small></div><div class="m">' + svg(c[1]) + '<span>' + r(j.hourly.temperature_2m[i]) + '°</span></div><div class="x">' + c[0] + '</div><div class="w' + (ms >= 8 ? ' s' : '') + '">' + (pp == null ? '' : '雨 ' + r(pp) + '%　') + '風 ' + ms + 'm</div></div>';
+  }).join('');
+  const J = 'https://www.jma.go.jp/bosai/', link = (u,t) => '　<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>';
+  let qk = '';
+  if (QK && Date.now() - QK.t < 432e5){ const t = new Date(QK.t), q = QK.q, s = String(q.maxi || '').replace('5-','5弱').replace('5+','5強').replace('6-','6弱').replace('6+','6強'); qk = '<div class="card qk"><b>' + (QK.far?'海外':'国内') + 'で地震がありました（' + (t.getMonth()+1) + '/' + t.getDate() + ' ' + t.getHours() + ':' + pad(t.getMinutes()) + 'ごろ）</b><br>震源 ' + esc(q.anm || '調査中') + (QK.far || !s ? '' : '　最大震度 ' + esc(s)) + '　M' + esc(q.mag) + link(J + 'map.html#contents=earthquake_map','津波などは気象庁で') + '</div>'; }
+  el.innerHTML = '<h2>' + (tm?'明日':'今日') + 'の天気（' + (dt.getMonth()+1) + '/' + dt.getDate() + ' ' + WD[dt.getDay()] + '）' + (PREVIEW?'※見本':'') + '</h2><div class="card wx' + (TY || qk || AL.length > 100 ? ' sm' : '') + '">' + svg(w[1]) + '<div><div class="wp">' + esc(a[0]) + (tm?'　最高気温':'　今の気温') + '</div><div class="wt">' + (tm ? mx : r(j.current.temperature_2m)) + '°</div></div><div><div class="wd1">' + w[0] + '</div><div class="wr">最高 ' + mx + '°　最低 ' + mn + '°</div></div></div>'
+   + '<div class="card al"><p>' + esc(a[1]) + 'の警報・注意報：' + esc((AL || '読み込み中').slice(0,160)) + link(J + 'warning/#area_type=offices&area_code=' + a[4] + '&lang=ja','くわしく') + (rain ? link(J + 'nowc/#zoom:10/lat:' + a[2] + '/lon:' + a[3] + '/colordepth:normal/elements:hrpns','雨雲の動き') : '') + '</p>' + (TY ? '<p class="ty">台風が' + TY + '個、発生しています。' + link(J + 'map.html#contents=typhoon','気象庁の台風情報') + '</p>' : '') + '</div>' + qk + '<div class="dt">' + cards + '</div><div class="src">天気：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>　警報など：気象庁</div>';
+}
+function fakeWx(){ const d = [0,1].map(i => ymd(addD(nowD(),i))), T = [], h = {t:[],c:[],w:[],p:[]}; d.forEach(k => { for (let i=0;i<24;i++){ T.push(k+'T'+pad(i)+':00'); h.t.push(5+Math.round(7*Math.sin(Math.max(0,(i-6)/18*Math.PI)))); h.c.push(i<9?1:i<14?2:61); h.w.push(3); h.p.push(i<14?10:60); } }); return {current:{temperature_2m:11,weather_code:2},hourly:{time:T,temperature_2m:h.t,weather_code:h.c,wind_speed_10m:h.w,precipitation_probability:h.p},daily:{time:d,temperature_2m_max:[12,13],temperature_2m_min:[4,5],weather_code:[2,61]}}; }
+
+/* ---------- 画面の切りかえ ---------- */
+const DUR = {cover:16,weather:14,week:13,cal:13,notice:12};
+let cur = 'cover', timer = 0, paused = false;
+const has = k => C.on.indexOf(k) >= 0 && (k !== 'weather' || $('s-weather').innerHTML !== '') && (k !== 'notice' || notices(nowD()).length > 0);
+const list = () => { const l = SCR.map(s => s[0]).filter(has); return l.length ? l : ['cover']; };
+function show(k){
+  cur = k; SCR.forEach(s => $('s-' + s[0]).classList.toggle('active', s[0] === k));
+  $('dots').innerHTML = list().map(x => '<button data-k="' + x + '" class="' + (x===k?'on':'') + '" aria-label="' + SCR.find(s => s[0]===x)[1] + '"></button>').join('');
+  clearTimeout(timer); if (!paused) timer = setTimeout(() => step(1), DUR[k]*1000);
+}
+function step(n){ const l = list(), i = l.indexOf(cur); show(l[((i < 0 ? 0 : i + n) + l.length) % l.length]); }
+function sky(h){ $('sky').style.background = 'linear-gradient(180deg,' + (h<5||h>=20 ? '#0d1128,#1a2145 60%,#2a3360' : h<7 ? '#2b2f57,#94566f 60%,#c9824a' : h<10 ? '#3568ad,#6fa5d2 65%,#a8cbe2' : h<16 ? '#2b66b8,#5a97cf 60%,#96c1e0' : h<18 ? '#4a57a6,#b87050 65%,#cf9a4e' : '#2b2c52,#7a4a63 60%,#b06a50') + ')'; }
+let last = '';
+function render(){ const n = nowD(); rCover(n); rWeek(n); rCal(n); rNotice(n); rWx(n); $('sample').hidden = !isSample; if (list().indexOf(cur) < 0) step(1); else show2(); }
+function show2(){ const l = list(); if (document.querySelectorAll('#dots button').length !== l.length) show(cur); }
+function tick(){
+  const n = nowD(); $('c-t').textContent = n.getHours() + ':' + pad(n.getMinutes()); $('c-d').textContent = (n.getMonth()+1) + '/' + n.getDate() + '（' + WD[n.getDay()] + '）'; sky(n.getHours());
+  const k = ymd(n) + n.getHours() + (n.getMinutes() >= 30 ? 'b' : 'a'); if (k !== last){ if (last && isSample && !paused) C = sample(); last = k; render(); }
+}
+function size(){
+  const W = innerWidth, H = innerHeight, tall = H > W*1.15, s = tall ? W/1920 : Math.min(W/1920, H/1080);
+  document.body.classList.toggle('tall', tall);
+  $('stage').style.transform = 'translate(' + (W - 1920*s)/2 + 'px,' + (tall ? 14 : (H - 1080*s)/2) + 'px) scale(' + s + ')';
+  $('hint').style.top = (1080*s + 30) + 'px';
+}
+
+/* ---------- 設定の画面 ---------- */
+let vm = null;                         /* 行事を入れている月 */
+function stat(t){ const e = $('st'); if (e) e.textContent = t; }
+const bar = t => '<div class="bar"><h1>' + t + '</h1><span class="st"' + (t === '設定' ? ' id="st"' : '') + '></span><button class="b" data-close>サイネージを見る</button></div>';
+function open(id){ paused = true; clearTimeout(timer); ['set','help','move'].forEach(x => $(x).hidden = x !== id); if (id === 'set') drawSet(); if (id === 'help') $('help').innerHTML = bar('使い方') + '<div class="in">' + HELP + '</div>'; if (id === 'move') drawMove(); $(id).scrollTop = 0; }
+function close(){ ['set','help','move'].forEach(x => $(x).hidden = true); paused = false; if (isSample) C = sample(); render(); show(list()[0]); wake(); }
+function drawSet(){
+  if (isSample){ C = blank(); }
+  vm = vm || (() => { const n = nowD(); return [n.getFullYear(), n.getMonth()]; })();
+  const pf = AREAS.map(a => a[1]).filter((p,i,a) => a.indexOf(p) === i), opt = l => l.map(a => '<option' + (a[0]===C.area?' selected':'') + ' value="' + esc(a[0]) + '">' + esc(a[0]) + '</option>').join('');
+  $('set').innerHTML = bar('設定') + '<div class="in">'
+  + '<div class="bx"><h3>学校名と地域</h3><label class="q" for="f-school">学校名</label><input type="text" id="f-school" maxlength="40" placeholder="例：みどり小学校" value="' + esc(C.school) + '"><label class="q" for="f-area">天気の地域</label><select id="f-area"><optgroup label="大分県">' + opt(AREAS.filter(a => a[1]==='大分県')) + '</optgroup>' + pf.slice(1).map(p => '<optgroup label="' + p + '">' + opt(AREAS.filter(a => a[1]===p)) + '</optgroup>').join('') + '</select><p class="note">大分県は市町村、ほかの都道府県は県庁のある市です。</p></div>'
+  + '<div class="bx"><h3>行事</h3><p>日にちの横に書きます。2つ以上あるときは「、」で区切ります。</p><div class="mn"><button class="b" id="m-prev">前の月</button><b id="m-name"></b><button class="b" id="m-next">次の月</button></div><div id="days"></div></div>'
+  + '<div class="bx"><h3>行事をまとめて貼りつける</h3><p>エクセルの「日にち」と「行事」の列を選んでコピーし、下に貼りつけます。</p><textarea id="f-paste" aria-label="行事をまとめて貼りつける" placeholder="1/8　始業式&#10;1/15　避難訓練、委員会活動&#10;2月3日　節分の集い"></textarea><div class="msg" id="p-msg"></div><button class="b p" id="p-go" disabled>予定に入れる</button><p class="note">「8　金　始業式」のように日だけの表は、上で開いている月（<span id="p-mon"></span>）として読みます。同じ日の行事は、貼りつけたものに置きかわります。</p></div>'
+  + '<div class="bx"><h3>カウントダウン（なくてもよい）</h3><div class="two"><div><label class="q" for="f-cdn">行事の名前</label><input type="text" id="f-cdn" maxlength="30" placeholder="例：卒業式" value="' + esc(C.cdn) + '"></div><div><label class="q" for="f-cdd">日にち</label><input type="date" id="f-cdd" value="' + esc(C.cdd) + '"></div></div></div>'
+  + '<div class="bx"><h3>お知らせ（なくてもよい）</h3><p>「いつまで」を入れると、その日をすぎたら消えます。</p>' + [0,1,2,3,4].map(i => '<div class="nr"><input type="text" class="n-t" id="n-t' + i + '" aria-label="お知らせ' + (i+1) + '" maxlength="120" placeholder="お知らせ' + (i+1) + '" value="' + esc((C.nt[i]||{}).t) + '"><input type="date" class="n-d" id="n-d' + i + '" aria-label="お知らせ' + (i+1) + 'をいつまで出すか" value="' + esc((C.nt[i]||{}).d) + '"></div>').join('') + '</div>'
+  + '<div class="bx ck"><h3>出す画面</h3>' + SCR.map(s => '<label><input type="checkbox" value="' + s[0] + '" id="k-' + s[0] + '"' + (C.on.indexOf(s[0])>=0?' checked':'') + '>' + s[1] + '</label>').join('') + '</div>'
+  + '<div class="bx"><h3>全部消して、はじめにもどす</h3><p>この機械に入れた学校名・行事・お知らせを消します。</p><button class="b r" id="reset">全部消す</button></div></div>';
+  drawDays();
+  if (!canStore) stat('この機械には残せません。「設定を送る」で残してください');
+}
+function drawDays(){
+  const y = vm[0], m = vm[1], L = new Date(y,m+1,0).getDate(); let h = '';
+  for (let d=1;d<=L;d++){ const x = new Date(y,m,d), k = ymd(x), hol = holiday(k), w = x.getDay(); h += '<div class="dr' + (w===0||hol?' su':w===6?' sa':'') + (k===ymd(nowD())?' td':'') + '"><span>' + d + '（' + WD[w] + '）' + (hol?'<small>'+hol+'</small>':'') + '</span><input type="text" data-d="' + k + '" aria-label="' + (m+1) + '月' + d + '日の行事" maxlength="300" value="' + esc(C.ev[k] || '') + '"></div>'; }
+  $('days').innerHTML = h; $('m-name').textContent = y + '年' + (m+1) + '月'; $('p-mon').textContent = (m+1) + '月';
+}
+/* 貼りつけた表を読む */
+function readPaste(txt){
+  const out = {}, now = day0(nowD()); let bad = 0, prev = '', cm = vm.slice();
+  const pick = (m,d) => { const y = now.getFullYear(), c = [y-1,y,y+1].map(v => new Date(v,m-1,d)); return c.find(x => x >= addD(now,-100)) || c[1]; };
+  const add = (x,m,d,rest) => { if (!x || x.getMonth() !== m-1 || x.getDate() !== d) return false; const k = ymd(x); prev = k; rest = rest.replace(/^[\s　]*(?:[（(][日月火水木金土](?:曜日?)?(?:[・･]?祝)?[）)]|[日月火水木金土](?:曜日?)?(?=[\s　]|$))/,''); const t = rest.replace(/"/g,'').split(/\t+/).map(s => s.trim()).filter(Boolean).join('、'); if (t) out[k] = out[k] ? out[k] + '、' + t : t; return true; };
+  txt.split(/\r?\n/).forEach(line => {
+    if (!line.trim()) return;
+    const s = line.replace(/^[\s　"]+/,'').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0)-65248)).replace(/／/g,'/'); let m;
+    if ((m = s.match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})日?/))){ if (!add(new Date(+m[1],m[2]-1,+m[3]),+m[2],+m[3],s.slice(m[0].length))) bad++; }
+    else if ((m = s.match(/^(?:令和|[RrＲ])(\d{1,2})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})日?/))){ if (!add(new Date(2018+ +m[1],m[2]-1,+m[3]),+m[2],+m[3],s.slice(m[0].length))) bad++; }
+    else if ((m = s.match(/^(\d{1,2})(?:\/|月)(\d{1,2})日?(?!\d)/))){ if (!add(pick(+m[1],+m[2]),+m[1],+m[2],s.slice(m[0].length))) bad++; }
+    else if ((m = s.match(/^(?:(\d{4})年)?(\d{1,2})月[\s　]*(?:行事予定|行事|予定)?[\s　]*$/)) && +m[2] >= 1 && +m[2] <= 12){ cm = m[1] ? [+m[1],m[2]-1] : [pick(+m[2],28).getFullYear(), m[2]-1]; prev = ''; }
+    else if ((m = s.match(/^(\d{1,2})日?(?=\t|$|[\s　]*[（(]?[日月火水木金土](?:曜日?)?(?:[・･]?祝)?[）)\s　])/))){ if (!add(new Date(cm[0],cm[1],+m[1]),cm[1]+1,+m[1],s.slice(m[0].length))) bad++; }
+    else if (prev && !/^\d/.test(s)){ const t = s.replace(/"/g,'').split(/\t+/).map(x => x.trim()).filter(Boolean).join('、'); if (t) out[prev] = out[prev] ? out[prev] + '、' + t : t; }
+    else bad++;
+  });
+  return {out:out, n:Object.keys(out).length, bad:bad};
+}
+function showPaste(){
+  const t = $('f-paste').value, r = readPaste(t), e = $('p-msg'), k = Object.keys(r.out).sort(), f = x => x.slice(0,4) + '年' + +x.slice(5,7) + '/' + +x.slice(8);
+  e.className = 'msg' + (t.trim() && !r.n ? ' ng' : ''); $('p-go').disabled = !r.n;
+  e.textContent = !t.trim() ? '' : !r.n ? '日にちが読みとれません。「1/8　始業式」のように、日にちから始めてください。' : r.n + '日分を読みました（' + f(k[0]) + '〜' + f(k[k.length-1]) + '）。例：' + f(k[0]) + '「' + r.out[k[0]].slice(0,24) + '」' + (r.bad ? '　読めなかった行が' + r.bad + '行あります。' : '');
+}
+function ask(t,y,n){ return new Promise(r => { $('ask-t').textContent = t; $('ask-y').textContent = y; $('ask-n').textContent = n; $('ask').hidden = false; $('ask-y').focus(); const f = v => { $('ask').hidden = true; r(v); }; $('ask-y').onclick = () => f(true); $('ask-n').onclick = () => f(false); }); }
+
+$('set').addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id === 'f-paste') return showPaste();
+  if (t.id === 'f-school') C.school = t.value.trim();
+  else if (t.id === 'f-area'){ C.area = t.value; WX = null; AL = ''; loadWx(); loadJma(); }
+  else if (t.id === 'f-cdn') C.cdn = t.value.trim();
+  else if (t.id === 'f-cdd') C.cdd = okDate(t.value) ? t.value : '';
+  else if (t.dataset.d){ if (t.value.trim()) C.ev[t.dataset.d] = t.value; else delete C.ev[t.dataset.d]; }
+  else if (/^n-/.test(t.id)) C.nt = [0,1,2,3,4].map(i => ({t:$('n-t'+i).value.trim(), d:okDate($('n-d'+i).value) ? $('n-d'+i).value : ''})).filter(x => x.t);
+  else if (t.type === 'checkbox'){ const on = SCR.map(s => s[0]).filter(k => $('k-'+k).checked); if (!on.length){ t.checked = true; stat('1つは出してください'); return; } C.on = on; }
+  save();
+});
+$('set').addEventListener('click', async ev => {
+  const id = ev.target.id;
+  if (id === 'm-prev' || id === 'm-next'){ const d = new Date(vm[0], vm[1] + (id === 'm-next' ? 1 : -1), 1); vm = [d.getFullYear(), d.getMonth()]; drawDays(); showPaste(); }
+  if (id === 'p-go'){ const r = readPaste($('f-paste').value), k = Object.keys(r.out).sort(); k.forEach(x => C.ev[x] = r.out[x].slice(0,300)); save(); vm = [+k[0].slice(0,4), k[0].slice(5,7)-1]; drawDays(); $('f-paste').value = ''; $('p-go').disabled = true; $('p-msg').className = 'msg'; $('p-msg').textContent = k.length + '日分を予定に入れました。'; }
+  if (id === 'reset' && await ask('学校名・行事・お知らせを全部消します。もとにはもどせません。','全部消す','やめる')){ try { localStorage.removeItem(KEY); } catch(e){} C = blank(); isSample = true; render(); vm = null; drawSet(); stat('全部消しました'); $('set').scrollTop = 0; }
+});
+
+/* ---------- 別の機械へ移す ---------- */
+const b64 = u => { let s = ''; u.forEach(c => s += String.fromCharCode(c)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+const unb = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+const pipe = async (u,T) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer());
+function pack(){ const o = Object.assign({}, C, {ev:{}}), n = nowD(), from = ymd(new Date(n.getFullYear(), n.getMonth(), 1)); Object.keys(C.ev).sort().forEach(k => { if (k >= from) o.ev[k] = C.ev[k]; }); return o; }
+async function enc(o){ const u = new TextEncoder().encode(JSON.stringify(o)); try { return 'z' + b64(await pipe(u, new CompressionStream('deflate-raw'))); } catch(e){ return 'j' + b64(u); } }
+async function dec(s){ try { let u = unb(s.slice(1)); if (s[0] === 'z') u = await pipe(u, new DecompressionStream('deflate-raw')); return clean(JSON.parse(new TextDecoder().decode(u))); } catch(e){ return null; } }
+const home = () => PUB || (/^http/.test(location.protocol) ? location.href.split('#')[0] : '');
+async function drawMove(){
+  const el = $('move'), empty = isSample || (!C.school && !Object.keys(C.ev).length);
+  el.innerHTML = bar('設定を送る') + '<div class="in">' + (empty ? '<div class="bx"><h3>まだ設定がありません</h3><p>先に「設定」で、学校名と行事を入れてください。</p><button class="b p" id="go-set">設定をひらく</button></div>' :
+   '<div class="bx"><h3>リンクで送る</h3><p>今の学校名と行事が入ったリンクです。別の機械で開くと、同じ画面になります。</p><label class="q" for="lk">設定入りのリンク</label><textarea id="lk" readonly style="min-height:96px;word-break:break-all"></textarea><button class="b p" id="lk-copy">リンクをコピー</button><button class="b" id="lk-share" hidden>送る先をえらぶ</button><div class="msg" id="lk-msg"></div></div>'
+   + '<div class="bx"><h3>ファイルで残す</h3><p>学校名と行事が入った、サイネージそのもののファイルです。USBメモリや共有フォルダに入れて、開くだけで使えます。</p><button class="b p" id="fl">ファイルに保存</button><div class="msg" id="fl-msg"></div></div>'
+   + '<div class="bx"><h3>送る前に</h3><p>受け取った人は、中の学校名・行事・お知らせを読めます。リンクには、今月より前の行事は入りません。</p></div>') + '</div>';
+  if (empty) return;
+  const u = home() + '#s=' + await enc(pack()); if (!$('lk')) return; $('lk').value = PREVIEW ? '（お試し版では出ません。公開すると、ここにリンクが出ます）' : u; $('lk-copy').disabled = PREVIEW; $('lk-share').hidden = PREVIEW || !navigator.share;
+  if (u.length > 6000) $('lk-msg').textContent = 'リンクが長いので、送り方によっては途中で切れます。ファイルのほうが確実です。';
+}
+$('move').addEventListener('click', async ev => {
+  const id = ev.target.id;
+  if (id === 'go-set') open('set');
+  if (id === 'lk-copy'){ const t = $('lk'); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch(e){ t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch(x){} } $('lk-msg').textContent = ok ? 'コピーしました。メールやチャットに貼りつけて送れます。' : '上のリンクを長押しして、コピーしてください。'; }
+  if (id === 'lk-share'){ try { await navigator.share({title:'学校サイネージ', url:$('lk').value}); } catch(e){} }
+  if (id === 'fl'){
+    if (PREVIEW){ $('fl-msg').textContent = 'お試し版では保存できません。公開すると使えます。'; return; }
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([fileHtml()], {type:'text/html'})); a.href = url; a.download = '学校サイネージ_' + (C.school || '設定').replace(/[\\\/:*?"<>|\s.]/g,'') + '.html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 6e4);
+    $('fl-msg').textContent = '「ダウンロード」に保存しました。行事を直したときは、もう一度保存してください。';
+  }
+});
+function fileHtml(){ const a = '/*CF' + 'G*/', b = '/*EN' + 'D*/', i = SRC.indexOf(a), j = SRC.indexOf(b); return SRC.slice(0, i + a.length) + JSON.stringify(C).replace(/</g,'\\u003c').replace(/\u2028|\u2029/g,' ') + SRC.slice(j); }
+async function fromLink(){
+  const m = location.hash.match(/^#s=([\w-]+)/); if (!m || rd(KEY + '-link') === m[1].slice(0,4000)) return;
+  const c = await dec(m[1]); if (!c){ await ask('リンクが途中で切れているようです。送った人に、もう一度送ってもらってください。','わかりました','閉じる'); return; }
+  const own = !isSample && (C.school || Object.keys(C.ev).length);
+  if (!own || await ask('「' + (c.school || '学校名なし') + '」の設定が届きました。今の設定と入れかえますか？','入れかえる','今のまま使う')){ C = c; isSample = false; save(); WX = null; AL = ''; loadWx(); loadJma(); }
+  wr(KEY + '-link', m[1].slice(0,4000));
+}
+
+/* ---------- はじまり ---------- */
+let wl = null, idle = 0;
+async function wake(){ try { if (navigator.wakeLock && document.visibilityState === 'visible' && (!wl || wl.released)) wl = await navigator.wakeLock.request('screen'); } catch(e){} }
+function awake(){ document.body.classList.remove('idle'); clearTimeout(idle); if (!isSample) idle = setTimeout(() => { if (!paused && !document.body.classList.contains('tall') && $('ask').hidden) document.body.classList.add('idle'); }, 8000); }
+['mousemove','touchstart','keydown','click'].forEach(e => addEventListener(e, awake, {passive:true}));
+document.addEventListener('click', e => { if (e.target.hasAttribute && e.target.hasAttribute('data-close')) close(); });
+$('dots').addEventListener('click', e => { if (e.target.dataset.k) show(e.target.dataset.k); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && paused && $('ask').hidden) return close(); if (paused) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+$('m-set').onclick = () => open('set'); $('m-help').onclick = () => open('help'); $('m-move').onclick = () => open('move');
+const R = document.documentElement, fs = R.requestFullscreen || R.webkitRequestFullscreen;
+if (!fs) $('m-full').hidden = true;
+$('m-full').onclick = () => { try { const p = document.fullscreenElement || document.webkitFullscreenElement ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : fs.call(R); if (p && p.catch) p.catch(() => {}); } catch(e){} wake(); };
+addEventListener('resize', size); document.addEventListener('visibilitychange', wake); addEventListener('hashchange', fromLink);
+/* 毎朝5時に開き直す（つけっぱなしのため）。ネットにつながらないときは開き直さない */
+setInterval(async () => { const n = nowD(); if (paused || n.getHours() !== 5 || n.getMinutes()) return; try { if (/^http/.test(location.protocol)){ const r = await fetch(location.href.split('#')[0], {cache:'no-store'}); if (!r.ok) return; } location.reload(); } catch(e){} }, 6e4);
+(function(){
+  const a = parse(rd(KEY)), b = EMBED ? clean(EMBED) : null, c = a && b ? (b.at > a.at ? b : a) : a || b;
+  if (c){ C = c; isSample = false; } else C = sample();
+  size(); tick(); show(list()[0]); setInterval(tick, 1000); awake(); wake();
+  loadWx(); loadJma(); setInterval(loadWx, 6e5); setInterval(loadJma, 6e5);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  fromLink();
+})();
+
+</script>
+</body>
+</html>

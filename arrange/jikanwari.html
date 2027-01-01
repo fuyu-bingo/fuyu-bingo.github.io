@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<!--
+【AIへ】これは学校の先生が配っている「時間割ボード」の、アレンジ用のファイルです。
+・このHTMLファイル1つだけで動きます。外のファイルや部品は足さないでください。
+・先生に頼まれた所だけを変え、ほかの動きと見た目は残してください。
+・返すときは、省略のない、そのまま開けるHTMLファイル1つにしてください。「以下同じ」などと略さないでください。
+・色と形＝style の部分、はじめの教科＝const SUBJ、黒板の表示＝function render、字の大きさ＝function fit、設定の画面＝function openSet
+・設定を足すとき＝fresh() と clean() の両方に足す（clean() にないものは、開き直すと消える）。前から使っている人のデータに新しい項目がなくても動くようにする
+・const EMBED の行は、変えずにそのまま残す（「ファイルに保存」で使う）
+-->
+
+<meta charset="UTF-8">
+<title>時間割ボード</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="特別支援学級のための、黒板の形をした時間割ボードです。学級名・列・教科カードを画面で変えて使えます。">
+<!-- 文字: Klee One SemiBold（使う字だけにしぼったもの） Copyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee) / SIL Open Font License 1.1 (https://openfontlicense.org) -->
+<style>:root{color-scheme:dark;--board:#2f4a3c;--board2:#27402f;--chalk:rgba(244,244,236,.86);--yellow:#f3e46a;--red:#f28b98;--ink:#f4f4ec;
+--font:"UD デジタル 教科書体 NK-R","UD Digi Kyokasho NK-R","UD デジタル 教科書体 N-R","UD Digi Kyokasho N-R",KleeB,"Klee One",Klee,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#2f4a3c;background:radial-gradient(ellipse at 40% 30%,#365645,var(--board) 55%,var(--board2));color:var(--ink);font:600 16px/1.4 var(--font);overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;padding:1.2vh 2.5vw .4vh}
+header>*{margin-right:1.6vw}
+header h1{margin-top:0;margin-bottom:0;font-size:4.4vh;font-weight:600;letter-spacing:.05em;line-height:1.3}
+#date{font-size:3.6vh;color:var(--chalk);white-space:nowrap}
+.tabs{display:flex}
+.tab{min-height:44px;font-size:3vh;padding:.15em .7em;margin-right:.5vw;border-radius:10px 10px 0 0;border:2px solid rgba(255,255,255,.35);border-bottom:0;background:rgba(255,255,255,.06);white-space:nowrap}
+.tab small{font-size:.65em;margin-left:.2em;color:var(--chalk)}
+.tab.cur{background:var(--yellow);color:#223;border-color:var(--yellow)}
+.tab.cur small{color:#445}
+.tab.td::after{content:"今日";font-size:.6em;margin-left:.3em}
+.tab.has:not(.cur){border-color:rgba(243,228,106,.7)}
+body.locked .tab:not(.cur){opacity:.6}
+#lockmark{margin-left:auto;font-size:2.4vh;color:var(--yellow)}
+#smp{display:flex;align-items:center;margin-right:0;font-size:2.6vh;color:var(--yellow);padding-bottom:4px}
+#smp span{margin-right:.6em;white-space:nowrap}
+#smp button{background:var(--yellow);color:#223;border-color:var(--yellow);margin:0}
+main{flex:1;min-height:0;padding:.5vh 2.5vw 0;display:flex}
+#board{flex:1;display:grid;position:relative}
+.rh,.ch,.cell,.corner{border:solid var(--chalk);border-width:0 3px 3px 0;overflow:hidden}
+.rh,.ch{display:flex;align-items:center;justify-content:center;line-height:1.15}
+.ch{font-size:6.5vh;cursor:pointer;padding:0 .2em;white-space:nowrap}
+.rh{font-size:5.2vh}
+.cell{position:relative;padding:.6vh .3vw 0 .6vw;cursor:pointer;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start}
+.cell.fl{display:block}.cell.fl .card{float:left}.cell.fl .txt{display:inline}
+.cell:active,.ch:active{background:rgba(255,255,255,.06)}
+.card{display:inline-block;background:#fdfdf8;color:#222;border:.14em solid var(--c);border-radius:.24em;padding:.06em .4em;margin:0 .25em .15em 0;font-weight:600;line-height:1.2;box-shadow:0 .1em .25em rgba(0,0,0,.35);white-space:nowrap;flex:none}
+.txt{color:var(--yellow);white-space:pre-wrap;word-break:break-all;line-height:1.22;flex:0 1 auto}
+.ban{pointer-events:none;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-around;color:var(--red);line-height:1;padding:1vh 0;text-shadow:0 0 .12em var(--board2),0 0 .12em var(--board2)}
+footer{display:flex;flex-wrap:wrap;padding:.9vh 2.2vw 1.1vh;align-items:center}
+footer button{margin:.3vh .3vw}
+button{font:inherit;font-size:17px;color:var(--ink);background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.35);border-radius:10px;min-height:48px;padding:.4em .9em;cursor:pointer}
+@media(min-height:900px) and (min-width:1500px){footer button,#smp button{font-size:20px}}
+button:hover{background:rgba(255,255,255,.18)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ff9f1c;outline-offset:2px}
+button.warn{border-color:var(--red);color:#ffd5db}
+button[disabled]{opacity:.45;cursor:default}
+.sp{flex:1}
+body.locked footer button:not(#lockBtn):not(#fsBtn),body.locked #smp{display:none}
+body.locked .cell,body.locked .ch{cursor:default}
+/* パネル */
+#veil,#ask{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:10;padding:2vh 2vw}
+#veil.show{display:flex}
+#panel{background:#f6f5ee;color:#222;color-scheme:light;border-radius:16px;width:980px;max-width:100%;max-height:96vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5);font-size:19px;line-height:1.6}
+.hd{position:sticky;top:0;z-index:2;background:#f6f5ee;display:flex;align-items:center;padding:16px 0 10px;border-bottom:2px solid #d8d6c8}
+.hd h2{flex:1;margin:0;font-size:28px;line-height:1.35;font-weight:600}
+#panel h3{margin:22px 0 6px;font-size:22px;line-height:1.4;font-weight:600;color:#2f4a3c}
+#panel p{margin:4px 0}
+#panel ul,#panel ol{margin:4px 0;padding-left:1.5em}#panel li{margin-top:5px}
+#panel button,#ask button{color:#222;background:#fff;border:2px solid #aaa;font-size:19px}
+#panel button.pri,#ask button.pri{background:#2f4a3c;color:#fff;border-color:#2f4a3c}
+#panel button.warn{border-color:#d85a6c;color:#a3202f}
+.cards,.row{display:flex;flex-wrap:wrap;align-items:center;margin-right:-10px}
+.cards>*,.row>*{margin:8px 10px 0 0}
+#panel .cards button{border:5px solid var(--c);font-size:22px;font-weight:600;min-width:104px}
+#panel .cards button.sel{outline:4px solid #222;outline-offset:1px}
+#panel input[type=text],#panel textarea{font:inherit;font-size:22px;width:100%;min-height:50px;padding:8px 12px;border:2px solid #999;border-radius:10px;background:#fff;color:#222;user-select:text;-webkit-user-select:text}
+#panel .row input[type=text]{width:auto;flex:1 1 200px}
+#panel textarea{min-height:112px;resize:vertical;line-height:1.35;display:block}
+.li{display:flex;align-items:center;margin-top:8px}
+.li input{flex:1}.li button{margin-left:8px;flex:none;min-width:50px;padding:.3em .5em}
+#panel .li .sw{margin:0 8px 0 0;width:54px;background:var(--c);border-color:#fff;box-shadow:0 0 0 2px #999}
+.pal{display:flex;flex-wrap:wrap;padding:6px 0 4px 4px}
+#panel .pal button{width:48px;min-height:48px;padding:0;margin:4px;background:var(--c);border-color:#fff}
+#panel .pal button.sel{outline:4px solid #222}
+.day{display:flex;flex-wrap:wrap;align-items:center;margin-top:8px}.day b{width:4.5em;font-size:22px}.day button{margin-right:8px;min-width:64px}
+label.ck{display:flex;align-items:flex-start;padding:10px 0;cursor:pointer}label.ck input{width:26px;height:26px;margin:2px 10px 0 0;flex:none}
+.note{font-size:17px;color:#555}
+.care{background:#fff3cd;border-radius:10px;padding:8px 14px;margin-top:10px!important}
+.msg{min-height:1.6em;color:#0b6b3a}
+#panel .lk{min-height:84px;font-size:16px;word-break:break-all}
+#ask{display:flex;z-index:20}
+#ask>div{background:#fff;color:#222;color-scheme:light;border-radius:16px;padding:24px;max-width:540px;font-size:21px;line-height:1.6;text-align:center}
+#ask p{margin:0 0 8px;text-align:left}#ask button{margin:10px 6px 0}
+@media(prefers-reduced-motion:no-preference){#panel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:0}}}
+@media(max-width:760px){
+html,body{height:auto}body{overflow:auto;min-height:100vh}
+header{padding:10px 12px 4px}header>*{margin-right:12px}header h1{font-size:26px}#date{font-size:20px}
+.tabs{order:5;width:100%;margin:6px 0 0}.tab{flex:1;font-size:18px;padding:.1em 0;margin-right:3px}.tab small{display:block;margin:0;font-size:12px;line-height:1.1}.tab.td::after{content:""}.tab.td{text-decoration:underline}
+#smp{font-size:18px;width:100%;order:4;margin-top:6px}#lockmark{font-size:16px}
+main{padding:0 8px;flex:none;height:66vh;min-height:430px}.ch{font-size:28px}.rh{font-size:24px}.cell{padding:4px 2px 0 4px}
+footer{padding:10px 8px}footer button{margin:4px;font-size:16px}.sp{display:none}
+#panel{padding:0 14px 18px}.hd h2{font-size:23px}#panel .cards button{min-width:0}.li button{min-width:44px;margin-left:4px}}
+</style>
+</head>
+<body>
+<header><h1 id="name"></h1><div id="date"></div><div class="tabs" id="tabs" role="tablist" aria-label="曜日"></div><div id="lockmark"></div><div id="smp" hidden><span>見本です</span><button id="startBtn">自分の学級で始める</button></div></header>
+<main><div id="board" aria-label="時間割の表"></div></main>
+<footer>
+<button id="undoBtn">元に戻す</button><button id="rowsBtn">校時の数</button><button id="baseBtn" hidden></button><button id="copyBtn">この曜日をコピー</button><button id="clearBtn" class="warn"></button>
+<span class="sp"></span>
+<button id="setBtn">設定</button><button id="moveBtn">別の機械へ移す</button><button id="helpBtn">使い方</button><button id="fsBtn">全画面</button><button id="lockBtn"></button>
+</footer>
+<div id="veil"><div id="panel" role="dialog" aria-modal="true"></div></div>
+<div id="ask" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="ask-t"><p id="ask-t"></p><button id="ask-y" class="pri"></button><button id="ask-n"></button></div></div>
+<script>
+const HELP="<h3>はじめ方<\/h3><ol><li>「自分の学級で始める」を押して、学級名と学年を選びます。見本は消えます。<\/li><li>マスにさわって、教科カードを置きます。黄色のチョークで内容も書けます。<\/li><li>カードを置き終わったら、「設定」の「今のカードを基本にする」を押します。次の週からは、下の「基本の時間割を入れる」で同じ形にもどせます。<\/li><li>授業のときは「全画面」と「さわれないようにする」が便利です。<\/li><\/ol><h3>変えられるもの<\/h3><ul><li><b>学級名・列・教科カード：<\/b>「設定」で変えます。列は学年でなくても、グループ名でもかまいません。<\/li><li><b>赤い大きな表示：<\/b>列の名前にさわると、「学級閉鎖」などを出せます。<\/li><li><b>校時の数：<\/b>曜日ごとに4〜7校時まで選べます。<\/li><\/ul><p class=\"note\">※ 書いたことは、次の週になっても自動では消えません。<\/p><h3>書いたものが残る場所<\/h3><ul><li>書いたものは、<b>その機械の、そのブラウザの中だけ<\/b>に残ります。インターネットには送りません。<\/li><li>ブラウザの履歴やデータを消すと、書いたものも消えます。電源を切ると元にもどる機械でも消えます。「別の機械へ移す」で、リンクかファイルに残しておくと安心です。<\/li><\/ul><h3>気をつけること<\/h3><ul><li><b>子どもの名前や、見られて困ることは書かないでください。<\/b>黒板は、教室のだれからも見えます。<\/li><li>「別の機械へ移す」のリンクやファイルには、学級名・列の名前・カードが入ります。受け取った人は、それを読めます。<\/li><\/ul>";
+{
+const PUB = '', PREVIEW = false;
+const EMBED = /*CFG*/null/*END*/;
+const SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const FID = EMBED && /^\w{1,12}$/.test(EMBED.fid) ? '-' + EMBED.fid : ''; /* ファイルに保存したものは、ファイルごとに別に覚える */
+const KEY = 'jikanwari-board-v1' + FID;
+const SUBJ = [['国語','#5c9e3c'],['算数','#3d7fd1'],['生活単元学習','#e08a1e'],['自立活動','#8b5cc7'],['生活','#c9a227'],['音楽','#d1477a'],['図画工作','#b8742a'],['体育','#d64545'],['道徳','#e07aa8'],['外国語','#2a9d8f'],['学級活動','#6b7f99'],['交流学級','#808080']];
+const PAL = ['#5c9e3c','#1f7a4d','#2a9d8f','#2fa8d8','#3d7fd1','#2b4c9b','#8b5cc7','#d1477a','#e07aa8','#d64545','#e08a1e','#c9a227','#b8742a','#6b7f99','#808080','#333333'];
+const BANS = ['学級閉鎖','学年閉鎖','校外学習','おやすみ'];
+const GR = ['1年','2年','3年','4年','5年','6年','中1','中2','中3'];
+const DN = ['','月','火','水','木','金'], W = [1,2,3,4,5];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,9);
+const copy = o => JSON.parse(JSON.stringify(o));
+const board = $('board'), veil = $('veil'), panel = $('panel');
+
+/* ---------- データ ---------- */
+const emptyDay = r => ({rows:r || 6, cells:{}, bans:{}});
+const emptyWeek = f => { const w = {}; W.forEach(d => w[d] = emptyDay(f && f[d].rows)); return w; };
+const subj0 = () => SUBJ.map((s,i) => ({id:'s' + i, name:s[0], c:s[1]}));
+const fresh = (name,cols) => ({v:1, name:name, cols:cols.map(n => ({id:uid(), name:n})), subj:subj0(), days:emptyWeek(), base:null, locked:false});
+function sample(){ /* 作りものの見本 */
+  const S = fresh('みほん学級', ['1年','3年','6年']), c = S.cols.map(x => x.id), put = (d,i,r,s,t) => { S.days[d].cells[c[i] + '-' + r] = Object.assign({s:'s' + s}, t ? {t:t} : {}); };
+  const day = [[[0,1,0],[1,2,1],[0,3,1],[2,3,0],[1,5,2]], [[1,1,0],[0,2,0],[2,2,1],[0,4,3],[2,5,2]], [[0,1,1],[2,1,0],[1,2,0],[1,4,3],[0,5,2]], [[2,1,1],[0,2,0],[1,3,1],[2,4,3],[0,5,4]], [[1,1,1],[0,2,1],[2,2,0],[1,3,0],[0,4,2]]];
+  W.forEach(d => { S.days[d].rows = d === 3 ? 5 : 6; day[d-1].forEach(a => put(d,a[0],a[1],a[2])); });
+  W.forEach(d => { const x = S.days[d].cells; Object.keys(x).forEach((k,i) => { const n = +x[k].s.slice(1); x[k].t = [['ひらがな','音読','漢字ドリル'],['たし算','図形','プリント'],['お店やさん'],['ボールあそび'],['あさがお']][n][i % [3,3,1,1,1][n]]; }); });
+  S.sample = true; return S;
+}
+const str = (x,n) => typeof x === 'string' ? x.slice(0,n) : '';
+const okId = x => typeof x === 'string' && /^\w{1,12}$/.test(x);
+function clean(o){ /* 届いたデータや保存データを、決まった形だけにする */
+  if (!o || typeof o !== 'object' || !Array.isArray(o.cols) || !Array.isArray(o.subj) || !o.days) return null;
+  const cols = o.cols.filter(c => c && okId(c.id)).slice(0,10).map(c => ({id:c.id, name:str(c.name,20)}));
+  const subj = o.subj.filter(s => s && okId(s.id)).slice(0,40).map(s => ({id:s.id, name:str(s.name,20), c:/^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#808080'}));
+  if (!cols.length) return null;
+  const has = {}; subj.forEach(s => has[s.id] = 1);
+  const week = w => { const r = {}; W.forEach(d => { const a = w[d] || {}, e = emptyDay([4,5,6,7].indexOf(a.rows) >= 0 ? a.rows : 6);
+    cols.forEach(c => { for (let i=1;i<=7;i++){ const v = (a.cells || {})[c.id + '-' + i]; if (!v || typeof v !== 'object') continue; const x = {};
+      if (has[v.s]){ x.s = v.s; if (v.l) x.l = str(v.l,24); } if (has[v.s2]){ x.s2 = v.s2; if (v.l2) x.l2 = str(v.l2,24); } if (v.t) x.t = str(v.t,300);
+      if (Object.keys(x).length) e.cells[c.id + '-' + i] = x; }
+      const b = str((a.bans || {})[c.id],12); if (b) e.bans[c.id] = b; });
+    r[d] = e; }); return r; };
+  const r = {v:1, name:str(o.name,30), cols:cols, subj:subj, days:week(o.days), base:o.base && typeof o.base === 'object' ? week(o.base) : null, locked:!!o.locked};
+  if (o.sample === true) r.sample = true;
+  return r;
+}
+const cardsOnly = w => { const r = copy(w); W.forEach(d => { r[d].bans = {}; Object.keys(r[d].cells).forEach(k => { delete r[d].cells[k].t; if (!Object.keys(r[d].cells[k]).length) delete r[d].cells[k]; }); }); return r; };
+const rd = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const wr = (k,v) => { try { localStorage.setItem(k,v); return true; } catch(e){ return false; } };
+let canStore = (() => { try { localStorage.setItem(KEY + '-t','1'); localStorage.removeItem(KEY + '-t'); return true; } catch(e){ return false; } })();
+let S = null; try { S = clean(JSON.parse(rd(KEY))); } catch(e){}
+if (!S && EMBED) S = clean(EMBED);
+if (!S) S = sample();
+const save = () => { canStore = wr(KEY, JSON.stringify(S)); };
+
+/* 元に戻す：パネルを開いてから閉じるまでを1回分にする */
+const hist = []; let mark = null;
+const begin = () => { if (mark === null) mark = JSON.stringify(S); };
+const end = () => { if (mark !== null && mark !== JSON.stringify(S)){ hist.push(mark); if (hist.length > 40) hist.shift(); } mark = null; $('undoBtn').disabled = !hist.length; };
+const edit = f => { begin(); f(); save(); render(); end(); };
+
+/* ---------- 日にち ---------- */
+const todayDow = () => { const g = new Date().getDay(); return g >= 1 && g <= 5 ? g : 1; };
+let cur = todayDow();
+const D = () => S.days[cur];
+function dayDate(n){ const d = new Date(), g = d.getDay(); d.setHours(0,0,0,0); d.setDate(d.getDate() + (g === 0 ? 1 : g === 6 ? 2 : 1 - g) + n - 1); return d; } /* 土日は次の週 */
+const label = n => { const d = dayDate(n); return (d.getMonth()+1) + '月' + d.getDate() + '日（' + DN[n] + '）'; };
+const hasData = n => Object.keys(S.days[n].cells).length > 0 || Object.keys(S.days[n].bans).length > 0;
+
+/* ---------- 黒板をかく ---------- */
+function render(){
+  const ss = {}; S.subj.forEach(s => ss[s.id] = s);
+  $('name').textContent = S.name; document.title = (S.name ? S.name + ' ' : '') + '時間割ボード' + (PREVIEW ? ' お試し版' : ''); $('date').textContent = label(cur);
+  const g = new Date().getDay();
+  $('tabs').innerHTML = W.map(n => { const d = dayDate(n); return '<button class="tab' + (n===cur?' cur':'') + (n===g?' td':'') + (hasData(n)?' has':'') + '" data-d="' + n + '" role="tab" aria-selected="' + (n===cur) + '">' + DN[n] + '<small>' + (d.getMonth()+1) + '/' + d.getDate() + '</small></button>'; }).join('');
+  const R = D().rows, C = S.cols.length;
+  board.style.gridTemplateColumns = 'minmax(34px,6vw) repeat(' + C + ',minmax(0,1fr))';
+  board.style.gridTemplateRows = 'minmax(44px,9vh) repeat(' + R + ',minmax(0,1fr))';
+  const card = (s,l) => s && ss[s] ? '<span class="card" style="--c:' + ss[s].c + '">' + esc(l || ss[s].name) + '</span>' : '';
+  let h = '<div class="corner" style="grid-row:1;grid-column:1"></div>';
+  S.cols.forEach((c,i) => h += '<div class="ch" data-col="' + i + '" style="grid-row:1;grid-column:' + (i+2) + '"><span>' + esc(c.name) + '</span></div>');
+  for (let r=1;r<=R;r++){
+    h += '<div class="rh" style="grid-row:' + (r+1) + ';grid-column:1">' + r + '</div>';
+    S.cols.forEach((c,i) => { const v = D().cells[c.id + '-' + r] || {};
+      h += '<div class="cell" data-col="' + i + '" data-row="' + r + '" style="grid-row:' + (r+1) + ';grid-column:' + (i+2) + '">' + card(v.s,v.l) + card(v.s2,v.l2) + (v.t ? '<span class="txt">' + esc(v.t) + '</span>' : '') + '</div>'; });
+  }
+  S.cols.forEach((c,i) => { const b = D().bans[c.id]; if (!b) return; const ch = Array.from(b.replace(/\s/g,''));
+    h += '<div class="ban" style="grid-row:2/span ' + R + ';grid-column:' + (i+2) + '">' + ch.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>'; });
+  board.innerHTML = h;
+  const lk = !!S.locked; document.body.classList.toggle('locked', lk);
+  $('lockBtn').textContent = lk ? 'さわれるようにする' : 'さわれないようにする';
+  $('lockmark').textContent = lk ? '※ さわれない状態です' : canStore ? '' : '※ この機械には残せません';
+  $('smp').hidden = !S.sample; $('baseBtn').hidden = !S.base;
+  fit();
+}
+/* 字の大きさ：はじめは大きく、入りきらないマスだけ小さくする */
+function fit(){
+  const C = S.cols.length, w = innerWidth, hh = innerHeight, base = Math.max(14, Math.min(hh * .042, w * .2 / C));
+  const sh = (e,px,min,over) => { e.style.fontSize = px + 'px'; while (px > min && over(e)){ px = Math.max(min, px * .92); e.style.fontSize = px + 'px'; } return px; };
+  const ov = e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
+  board.querySelectorAll('.cell').forEach(e => { if (!e.firstChild) return; e.classList.remove('fl'); const a = sh(e, base, 10, ov);
+    if (a < base && e.querySelector('.txt') && e.querySelector('.card')){ e.classList.add('fl'); if (sh(e, base, 10, ov) < a * 1.25){ e.classList.remove('fl'); e.style.fontSize = a + 'px'; } } }); /* 長い文は、カードのまわりに回りこませた方が大きく書けるならそうする */
+  const cp = Math.min(w > 760 ? hh * .065 : 28, w * .5 / C);
+  board.querySelectorAll('.ch').forEach(e => sh(e, cp, 11, e => e.firstChild.offsetWidth > e.clientWidth - 4));
+  board.querySelectorAll('.ban').forEach(e => { const n = e.children.length || 1, H = e.clientHeight || hh * .7; e.style.fontSize = Math.min(H * .94 / n, (e.clientWidth || w * .8 / C) * .8) + 'px'; });
+}
+
+/* ---------- パネル ---------- */
+let onClose = null;
+const head = t => '<div class="hd"><h2>' + esc(t) + '</h2><button class="pri" id="ok">閉じる</button></div>';
+function show(){ veil.classList.add('show'); panel.scrollTop = 0; }
+function put(h){ const y = panel.scrollTop; panel.innerHTML = h; panel.scrollTop = y; const o = $('ok'); if (o) o.onclick = close; }
+function close(){ veil.classList.remove('show'); panel.innerHTML = ''; end(); }
+const all = (q,f) => panel.querySelectorAll(q).forEach(f);
+/* 2回押して進むボタン */
+function twoTap(b,text,ask,act){ let t = 0; b.textContent = text; b.onclick = () => { if (!t){ b.textContent = ask; t = setTimeout(() => { b.textContent = text; t = 0; }, 4000); return; } clearTimeout(t); t = 0; b.textContent = text; act(); }; }
+const upd = () => { save(); render(); };
+
+function openCell(i,r){
+  const c = S.cols[i], k = c.id + '-' + r, day = D(), v = copy(day.cells[k] || {}); begin();
+  const put1 = () => { if (!v.s) delete v.l; if (!v.s2) delete v.l2; ['l','l2','t'].forEach(x => { if (!v[x]) delete v[x]; }); if (v.s || v.s2 || v.t) day.cells[k] = copy(v); else delete day.cells[k]; upd(); };
+  const cards = (a,s) => '<div class="cards">' + S.subj.map(x => '<button data-' + a + '="' + x.id + '" style="--c:' + x.c + '" class="' + (s === x.id ? 'sel' : '') + '" aria-pressed="' + (s === x.id) + '">' + esc(x.name) + '</button>').join('') + '</div>';
+  const draw = () => {
+    put(head(DN[cur] + '曜日　' + c.name + '　' + r + '校時')
+    + '<h3>教科のカード（さわると置き、もう一度さわると外れます）</h3>' + cards('s',v.s)
+    + (v.s ? '<div class="row"><input type="text" id="lab" maxlength="24" aria-label="カードの文字" value="' + esc(v.l || '') + '" placeholder="カードの文字を変えるとき（例：1組 国語）"></div>' : '')
+    + '<h3>内容（黄色のチョークの文字）</h3><textarea id="tx" maxlength="300" aria-label="内容" placeholder="例：漢字ドリル&#10;プリント 3まい">' + esc(v.t || '') + '</textarea>'
+    + (v.s ? '<h3>2枚目のカード（組で教科が分かれるときなど）</h3>' + cards('t',v.s2) + (v.s2 ? '<div class="row"><input type="text" id="lab2" maxlength="24" aria-label="2枚目のカードの文字" value="' + esc(v.l2 || '') + '" placeholder="2枚目の文字（例：3組 算数）"></div>' : '') : '')
+    + '<div class="row"><button id="emp" class="warn">このマスを空にする</button></div>');
+    all('[data-s]', b => b.onclick = () => { if (v.s === b.dataset.s){ v.s = v.s2; v.l = v.l2; delete v.s2; delete v.l2; if (!v.s) delete v.s; } else v.s = b.dataset.s; put1(); draw(); });
+    all('[data-t]', b => b.onclick = () => { if (v.s2 === b.dataset.t) delete v.s2; else v.s2 = b.dataset.t; put1(); draw(); });
+    if ($('lab')) $('lab').oninput = e => { v.l = e.target.value.trim(); put1(); };
+    if ($('lab2')) $('lab2').oninput = e => { v.l2 = e.target.value.trim(); put1(); };
+    $('tx').oninput = e => { v.t = e.target.value.trim() ? e.target.value : ''; put1(); };
+    $('emp').onclick = () => { delete day.cells[k]; upd(); close(); };
+  };
+  draw(); show();
+}
+function dropCol(i){ const id = S.cols[i].id; [S.days,S.base].forEach(w => w && W.forEach(d => { Object.keys(w[d].cells).forEach(k => { if (k.indexOf(id + '-') === 0) delete w[d].cells[k]; }); delete w[d].bans[id]; })); S.cols.splice(i,1); }
+function dropSubj(i){ const id = S.subj[i].id; [S.days,S.base].forEach(w => w && W.forEach(d => Object.keys(w[d].cells).forEach(k => { const v = w[d].cells[k]; if (v.s2 === id){ delete v.s2; delete v.l2; } if (v.s === id){ delete v.s; delete v.l; if (v.s2){ v.s = v.s2; if (v.l2) v.l = v.l2; delete v.s2; delete v.l2; } } if (!v.s && !v.t) delete w[d].cells[k]; }))); S.subj.splice(i,1); }
+const swap = (a,i,j) => { if (j < 0 || j >= a.length) return false; const t = a[i]; a[i] = a[j]; a[j] = t; return true; };
+
+function openCol(i){
+  const c = S.cols[i]; begin();
+  const draw = () => { const b = D().bans[c.id] || '', i = S.cols.indexOf(c);
+    put(head('列：' + c.name) + '<h3>列の名前（1週間ぜんぶ同じ）</h3><input type="text" id="nm" maxlength="20" aria-label="列の名前" value="' + esc(c.name) + '">'
+    + '<h3>赤い大きな表示（' + DN[cur] + '曜日だけ）</h3><div class="row">' + ['なし'].concat(BANS).map(x => '<button data-b="' + x + '" class="' + ((x === 'なし' ? !b : b === x) ? 'pri' : '') + '">' + x + '</button>').join('') + '</div><div class="row"><input type="text" id="bt" maxlength="12" aria-label="ほかの言葉" placeholder="ほかの言葉を書く（例：社会見学）" value="' + esc(BANS.indexOf(b) >= 0 ? '' : b) + '"></div>'
+    + '<h3>ならび</h3><div class="row"><button id="lf"' + (i === 0 ? ' disabled' : '') + '>← 左へ</button><button id="rt"' + (i === S.cols.length-1 ? ' disabled' : '') + '>右へ →</button></div>'
+    + (S.cols.length > 1 ? '<div class="row"><button id="del" class="warn"></button></div>' : ''));
+    const ban = t => { if (t) D().bans[c.id] = t; else delete D().bans[c.id]; upd(); };
+    $('nm').oninput = e => { c.name = e.target.value.trim(); upd(); };
+    all('[data-b]', x => x.onclick = () => { ban(x.dataset.b === 'なし' ? '' : x.dataset.b); draw(); });
+    $('bt').oninput = e => ban(e.target.value.trim());
+    $('lf').onclick = () => { swap(S.cols,i,i-1); upd(); draw(); }; $('rt').onclick = () => { swap(S.cols,i,i+1); upd(); draw(); };
+    if ($('del')) twoTap($('del'),'この列を消す','もう一度押すと、1週間分が消えます',() => { dropCol(i); upd(); close(); });
+  };
+  draw(); show();
+}
+function openRows(){ begin();
+  const draw = () => { put(head('校時の数') + '<p>曜日ごとに選べます。</p>' + W.map(d => '<div class="day"><b>' + DN[d] + '曜日</b>' + [4,5,6,7].map(n => '<button data-r="' + d + n + '" class="' + (S.days[d].rows === n ? 'pri' : '') + '" aria-pressed="' + (S.days[d].rows === n) + '">' + n + '</button>').join('') + '</div>').join('') + '<p class="note">へらした校時に書いたものは、見えなくなるだけで残っています。</p>');
+    all('[data-r]', b => b.onclick = () => { S.days[b.dataset.r[0]].rows = +b.dataset.r[1]; upd(); draw(); }); };
+  draw(); show();
+}
+function openCopy(){
+  const sel = {}; const draw = () => { const n = W.filter(d => sel[d]).length;
+    put(head(DN[cur] + '曜日の内容をコピー') + '<p>コピー先を選んでください。選んだ曜日の内容は、' + DN[cur] + '曜日と同じに置きかわります。</p><div class="row">' + W.filter(d => d !== cur).map(d => '<button data-t="' + d + '" class="' + (sel[d] ? 'pri' : '') + '" aria-pressed="' + !!sel[d] + '">' + DN[d] + '曜日' + (hasData(d) ? '（書いてある）' : '') + '</button>').join('') + '</div><div class="row" style="margin-top:14px"><button id="go" class="pri"' + (n ? '' : ' disabled') + '>コピーする</button></div>');
+    all('[data-t]', b => b.onclick = () => { sel[b.dataset.t] = !sel[b.dataset.t]; draw(); });
+    $('go').onclick = () => { begin(); W.forEach(d => { if (sel[d]) S.days[d] = copy(D()); }); upd(); close(); }; };
+  draw(); show();
+}
+
+/* 見本をやめて、自分の学級で始める */
+function openStart(){
+  let name = ''; const sel = {};
+  const draw = () => { const g = GR.filter(x => sel[x]);
+    put(head('自分の学級で始める') + '<h3>学級名</h3><input type="text" id="sn" maxlength="30" aria-label="学級名" placeholder="例：ひまわり学級" value="' + esc(name) + '"><h3>学年（あるものを全部えらぶ）</h3><div class="row">' + GR.map(x => '<button data-g="' + x + '" class="' + (sel[x] ? 'pri' : '') + '" aria-pressed="' + !!sel[x] + '">' + x + '</button>').join('') + '</div><p class="note">選んだ学年が、黒板の列になります。名前や数は、あとから自由に変えられます。</p><p class="care">子どもの名前は書かないでください。黒板は、教室のだれからも見えます。</p><div class="row"><button id="go" class="pri"' + (g.length ? '' : ' disabled') + '>始める</button></div>');
+    $('sn').oninput = e => { name = e.target.value.trim(); };
+    all('[data-g]', b => b.onclick = () => { sel[b.dataset.g] = !sel[b.dataset.g]; draw(); });
+    $('go').onclick = () => { edit(() => { S = fresh(name, g); }); close(); }; };
+  draw(); show();
+}
+
+function openSet(){
+  if (S.sample) return openStart();
+  begin(); let pal = -1;
+  const draw = () => {
+    put(head('設定') + '<h3>学級名</h3><input type="text" id="cn" maxlength="30" aria-label="学級名" placeholder="例：ひまわり学級" value="' + esc(S.name) + '">'
+    + '<h3>列</h3><p class="note">学年でも、グループ名でもかまいません。子どもの名前は書かないでください。</p>' + S.cols.map((c,i) => '<div class="li"><input type="text" data-cn="' + i + '" maxlength="20" aria-label="' + (i+1) + 'つ目の列の名前" value="' + esc(c.name) + '"><button data-cu="' + i + '" aria-label="前へ"' + (i ? '' : ' disabled') + '>↑</button><button data-cd="' + i + '" aria-label="後ろへ"' + (i < S.cols.length-1 ? '' : ' disabled') + '>↓</button>' + (S.cols.length > 1 ? '<button class="warn" data-cx="' + i + '"></button>' : '') + '</div>').join('')
+    + (S.cols.length < 10 ? '<div class="row"><button id="ca">列を足す</button></div>' : '')
+    + '<h3>教科カード</h3><p class="note">左の色にさわると、色を変えられます。名前を変えると、置いてあるカードも変わります。</p>' + S.subj.map((s,i) => '<div class="li"><button class="sw" data-sw="' + i + '" style="--c:' + s.c + '" aria-label="' + esc(s.name) + 'の色"></button><input type="text" data-sn="' + i + '" maxlength="20" aria-label="' + (i+1) + '枚目のカードの名前" value="' + esc(s.name) + '"><button data-su="' + i + '" aria-label="前へ"' + (i ? '' : ' disabled') + '>↑</button><button data-sd="' + i + '" aria-label="後ろへ"' + (i < S.subj.length-1 ? '' : ' disabled') + '>↓</button><button class="warn" data-sx="' + i + '"></button></div>' + (pal === i ? '<div class="pal">' + PAL.map((c,n) => '<button data-p="' + c + '" style="--c:' + c + '" class="' + (c === s.c ? 'sel' : '') + '" aria-label="色' + (n+1) + '"></button>').join('') + '</div>' : '')).join('')
+    + (S.subj.length < 40 ? '<div class="row"><button id="sa">カードを足す</button></div>' : '')
+    + '<h3>基本の時間割</h3><p>毎週の決まったカードを覚えておき、ボタン1つで入れ直せます。黄色の文字と赤い表示は覚えません。</p><div class="row"><button id="bs" class="pri"></button>' + (S.base ? '<button id="bx" class="warn"></button>' : '') + '</div><div class="msg" id="bm">' + (S.base ? '基本の時間割を覚えています。' : '') + '</div>'
+    + '<h3>消す</h3><div class="row"><button id="wk" class="warn"></button><button id="rs" class="warn"></button></div>');
+    $('cn').oninput = e => { S.name = e.target.value.trim(); upd(); };
+    all('[data-cn]', e => e.oninput = () => { S.cols[e.dataset.cn].name = e.value.trim(); upd(); });
+    all('[data-sn]', e => e.oninput = () => { S.subj[e.dataset.sn].name = e.value.trim(); upd(); });
+    const mv = (q,a,d) => all('[data-' + q + ']', b => b.onclick = () => { const i = +b.dataset[q]; swap(a,i,i+d); pal = -1; upd(); draw(); });
+    mv('cu',S.cols,-1); mv('cd',S.cols,1); mv('su',S.subj,-1); mv('sd',S.subj,1);
+    all('[data-cx]', b => twoTap(b,'消す','本当に消す',() => { dropCol(+b.dataset.cx); upd(); draw(); }));
+    all('[data-sx]', b => twoTap(b,'消す','本当に消す',() => { dropSubj(+b.dataset.sx); pal = -1; upd(); draw(); }));
+    all('[data-sw]', b => b.onclick = () => { pal = pal === +b.dataset.sw ? -1 : +b.dataset.sw; draw(); });
+    all('[data-p]', b => b.onclick = () => { S.subj[pal].c = b.dataset.p; pal = -1; upd(); draw(); });
+    if ($('ca')) $('ca').onclick = () => { S.cols.push({id:uid(), name:'新しい列'}); upd(); draw(); const e = panel.querySelector('[data-cn="' + (S.cols.length-1) + '"]'); e.focus(); e.select(); };
+    if ($('sa')) $('sa').onclick = () => { S.subj.push({id:uid(), name:'新しいカード', c:PAL[S.subj.length % PAL.length]}); upd(); draw(); const e = panel.querySelector('[data-sn="' + (S.subj.length-1) + '"]'); e.focus(); e.select(); };
+    const setBase = () => { S.base = cardsOnly(S.days); upd(); draw(); $('bm').textContent = '今のカードを、基本の時間割として覚えました。'; };
+    if (S.base) twoTap($('bs'),'今のカードを基本にする','もう一度押すと、前の基本と入れかわります',setBase); else { $('bs').textContent = '今のカードを基本にする'; $('bs').onclick = setBase; }
+    if ($('bx')) twoTap($('bx'),'基本を忘れる','もう一度押すと忘れます',() => { S.base = null; upd(); draw(); });
+    twoTap($('wk'),'1週間分をクリア','もう一度押すと、1週間分が消えます',() => { S.days = emptyWeek(S.days); upd(); close(); });
+    twoTap($('rs'),'全部消して、見本にもどす','もう一度押すと、設定も全部消えます',() => { S = sample(); try { localStorage.removeItem(KEY); } catch(e){} render(); close(); hist.length = 0; $('undoBtn').disabled = true; });
+  };
+  draw(); show();
+}
+
+/* ---------- 別の機械へ移す ---------- */
+const b64 = u => { let s = ''; u.forEach(c => s += String.fromCharCode(c)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+const unb = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+const pipe = async (u,T) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer());
+const enc = async o => { const u = new TextEncoder().encode(JSON.stringify(o)); try { return 'z' + b64(await pipe(u, new CompressionStream('deflate-raw'))); } catch(e){ return 'j' + b64(u); } };
+const dec = async s => { try { let u = unb(s.slice(1)); if (s[0] === 'z') u = await pipe(u, new DecompressionStream('deflate-raw')); return clean(JSON.parse(new TextDecoder().decode(u))); } catch(e){ return null; } };
+const home = () => PUB || (/^http/.test(location.protocol) ? location.href.split('#')[0] : '');
+function pack(full){ const o = copy(S); o.locked = false; if (!full) o.days = cardsOnly(o.days); return o; }
+function fileHtml(full){ const a = '/*CF' + 'G*/', b = '/*EN' + 'D*/', i = SRC.indexOf(a), j = SRC.indexOf(b); return SRC.slice(0, i + a.length) + JSON.stringify(Object.assign({fid:uid()}, pack(full))).replace(/</g,'\\u003c').replace(/\u2028|\u2029/g,' ') + SRC.slice(j); }
+async function toClip(t,m){ let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch(e){ t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch(x){} } $(m).textContent = ok ? 'コピーしました。メールやチャットに貼りつけて送れます。' : '上のリンクを長押しして、コピーしてください。'; }
+function openMove(){
+  let full = false; const u0 = home(), sh = !!navigator.share && !PREVIEW, off = '（お試し版では出ません。公開すると、ここに出ます）';
+  const box = (id,t) => '<textarea class="lk" id="' + id + '" readonly aria-label="' + t + '"></textarea><div class="row"><button class="pri" id="' + id + 'c">リンクをコピー</button>' + (sh ? '<button id="' + id + 's">送る先をえらぶ</button>' : '') + '</div><div class="msg" id="' + id + 'm"></div>';
+  const bind = id => { if (PREVIEW) $(id + 'c').disabled = true; $(id + 'c').onclick = () => toClip($(id), id + 'm'); if (sh) $(id + 's').onclick = () => navigator.share({title:'時間割ボード', url:$(id).value}).catch(() => {}); };
+  if (S.sample){ put(head('別の機械へ移す') + '<p>まだ見本のままです。電子黒板やパソコンで使うときは、このアドレスを送って、そちらで始めてください。</p>' + box('lp','このページのアドレス')); $('lp').value = PREVIEW ? off : u0; bind('lp'); return show(); }
+  put(head('別の機械へ移す') + '<h3>リンクやファイルに入るもの</h3><p>学級名、列の名前、教科カード（カードの文字も）、校時の数、基本の時間割が入ります。</p><label class="ck"><input type="checkbox" id="fl"><span>黄色の文字と赤い表示も入れる</span></label><p class="care">受け取った人は、中に入っているものを全部読めます。送る前に、子どもの名前などが書かれていないか確かめてください。</p>'
+  + '<h3>リンクで送る</h3><p>別の機械で開くと、同じ黒板になります。</p>' + box('lk','設定入りのリンク')
+  + '<h3>ファイルで残す</h3><p>黒板そのもののファイルです。USBメモリや共有フォルダに入れて、開くだけで使えます。インターネットがなくても動きます。</p><div class="row"><button class="pri" id="fs">ファイルに保存</button></div><div class="msg" id="fm"></div><p class="note">※ リンクやファイルを送ったあとに書いたことは、相手には伝わりません。</p>');
+  const mk = async () => { const u = u0 + '#s=' + await enc(pack(full)); if (!$('lk')) return; $('lk').value = PREVIEW ? off : u; $('lkm').textContent = !u0 ? 'ファイルから開いているので、リンクは作れません。ファイルで残してください。' : u.length > 6000 ? 'リンクが長いので、送り方によっては途中で切れます。ファイルのほうが確実です。' : ''; if (!u0){ $('lk').value = ''; $('lkc').disabled = true; } };
+  bind('lk'); mk(); $('fl').onchange = e => { full = e.target.checked; mk(); };
+  $('fs').onclick = () => {
+    if (PREVIEW){ $('fm').textContent = 'お試し版では保存できません。公開すると使えます。'; return; }
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([fileHtml(full)], {type:'text/html'})); a.href = url; a.download = '時間割ボード_' + (S.name || '学級').replace(/[\\\/:*?"<>|\s.]/g,'') + '.html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 6e4);
+    $('fm').textContent = '「ダウンロード」に保存しました。';
+  };
+  show();
+}
+function ask(t,y,n){ return new Promise(r => { $('ask-t').textContent = t; $('ask-y').textContent = y; $('ask-n').textContent = n; $('ask-n').hidden = !n; $('ask').hidden = false; $('ask-y').focus(); const f = v => { $('ask').hidden = true; r(v); }; $('ask-y').onclick = () => f(true); $('ask-n').onclick = () => f(false); }); }
+async function fromLink(){
+  const m = location.hash.match(/^#s=([\w-]+)/); if (!m || (!S.sample && rd(KEY + '-link') === m[1].slice(0,4000))) return;
+  const c = await dec(m[1]); if (!c){ await ask('リンクが途中で切れているようです。送った人に、もう一度送ってもらってください。','わかりました',''); return; }
+  if (S.sample || await ask('「' + (c.name || '学級名なし') + '」の時間割が届きました。今の黒板と入れかえますか？','入れかえる','今のまま使う')){ close(); edit(() => { S = c; delete S.sample; }); }
+  wr(KEY + '-link', m[1].slice(0,4000));
+}
+
+/* ---------- ボタン ---------- */
+veil.addEventListener('click', e => { if (e.target === veil) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('ask').hidden && veil.classList.contains('show')) close(); });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b){ cur = +b.dataset.d; render(); } });
+board.addEventListener('click', e => { if (S.locked) return; const a = e.target.closest('.cell'), b = e.target.closest('.ch'); if (a) openCell(+a.dataset.col, +a.dataset.row); else if (b) openCol(+b.dataset.col); });
+twoTap($('clearBtn'),'この曜日をクリア','もう一度押すと消えます',() => edit(() => { S.days[cur] = emptyDay(D().rows); }));
+twoTap($('baseBtn'),'基本の時間割を入れる','もう一度押すと、1週間分が置きかわります',() => edit(() => { S.days = copy(S.base); }));
+$('undoBtn').onclick = () => { const p = hist.pop(); if (p){ const l = S.locked; S = JSON.parse(p); S.locked = l; upd(); } $('undoBtn').disabled = !hist.length; };
+$('rowsBtn').onclick = openRows; $('copyBtn').onclick = openCopy; $('setBtn').onclick = openSet; $('moveBtn').onclick = openMove; $('startBtn').onclick = openStart;
+$('helpBtn').onclick = () => { put(head('使い方') + HELP); show(); };
+$('lockBtn').onclick = () => { S.locked = !S.locked; upd(); };
+const R = document.documentElement, fs = R.requestFullscreen || R.webkitRequestFullscreen;
+if (!fs) $('fsBtn').hidden = true;
+$('fsBtn').onclick = () => { try { const p = document.fullscreenElement || document.webkitFullscreenElement ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : fs.call(R); if (p && p.catch) p.catch(() => {}); } catch(e){} };
+let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(fit, 120); }); addEventListener('hashchange', fromLink);
+let last = new Date().toDateString();
+setInterval(() => { const n = new Date().toDateString(); if (n !== last){ last = n; if (!veil.classList.contains('show')) cur = todayDow(); render(); } }, 30000);
+render(); end(); fromLink();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+}
+
+</script>
+</body>
+</html>
