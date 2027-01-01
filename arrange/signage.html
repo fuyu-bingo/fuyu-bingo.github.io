@@ -173,7 +173,7 @@ input::placeholder,textarea::placeholder{color:#6b7c96}
 <div class="ov" id="move" hidden></div>
 <div id="ask" hidden><div><p id="ask-t"></p><button class="b p" id="ask-y"></button><button class="b" id="ask-n"></button></div></div>
 <script>
-const HELP="<div class=\"bx\"><h3>はじめ方<\/h3><ol><li>映したいパソコンや電子黒板で、このページを開きます。スマホで開いたときは「設定を送る」でリンクを送ります。<\/li><li>「設定」で、学校名と行事を入れます。入れたそばから保存されます。<\/li><li>「全画面」を押します。あとは画面がひとりでに切りかわります。<\/li><\/ol><p class=\"note\">「設定」などのボタンは、しばらくすると消えます。マウスを動かすか、画面にさわると出ます。← → のキーでも画面を送れます。<\/p><\/div><div class=\"bx\"><h3>入れたものが残る場所<\/h3><ul><li>学校名や行事は、<b>入れた機械の、そのブラウザの中だけ<\/b>に残ります。ほかの機械には、ひとりでには移りません。<\/li><li>別の機械で使うときは「設定を送る」で、リンクかファイルにして移します。あとで直したときは、もう一度送ります。<\/li><li>ブラウザの履歴やデータを消すと、設定も消えます。電源を切ると元にもどる機械でも消えます。そのときは、<b>設定入りのリンクをお気に入りに入れておく<\/b>か、ファイルから開くと安心です。<\/li><\/ul><\/div><div class=\"bx\"><h3>気をつけること<\/h3><ul><li>設定入りのリンクやファイルを受け取った人は、中の学校名と行事を読めます。送る相手に気をつけてください。<\/li><li>子どもの名前など、見られて困ることは書かないでください。<\/li><li>画面が暗くなる機械では、機械の「スリープ」や「画面を消す時間」を長くしてください。<\/li><li>警報や地震の表示はおくれることがあります。子どもの安全に関わる判断は、気象庁や市町村の発表で確かめてください。<\/li><\/ul><\/div><div class=\"bx\"><h3>天気などの出どころ<\/h3><p>天気：<a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com<\/a>（CC BY 4.0、表示用に加工）。警報・台風・地震：<a href=\"https://www.jma.go.jp/\" target=\"_blank\" rel=\"noopener\">気象庁ホームページ<\/a>の情報を加工して表示。天気は、市町村の役所あたりの予報です。<\/p><p class=\"note\">天気などを取りに行くとき、選んだ地域だけを相手のサイトに伝えます。学校名や行事は送りません。ネットにつながらないときは、天気の画面だけ出ません。<\/p><\/div>";
+const HELP="<div class=\"bx\"><h3>はじめ方<\/h3><ol><li>映したいパソコンや電子黒板で、このページを開きます。スマホで開いたときは「設定を送る」でリンクを送ります。<\/li><li>「設定」で、学校名と行事を入れます。入れたそばから保存されます。<\/li><li>「全画面」を押します。あとは画面がひとりでに切りかわります。<\/li><\/ol><p class=\"note\">「設定」などのボタンは、しばらくすると消えます。マウスを動かすか、画面にさわると出ます。← → のキーでも画面を送れます。<\/p><\/div><div class=\"bx\"><h3>入れたものが残る場所<\/h3><ul><li>学校名や行事は、<b>入れた機械の、そのブラウザの中だけ<\/b>に残ります。ほかの機械には、ひとりでには移りません。<\/li><li>別の機械で使うときは「設定を送る」で、リンクかファイルにして移します。あとで直したときは、もう一度送ります。<\/li><li>ブラウザの履歴やデータを消すと、設定も消えます。電源を切ると元にもどる機械でも消えます。そのときは、<b>設定入りのリンクをお気に入りに入れておく<\/b>か、ファイルから開くと安心です。<\/li><\/ul><\/div><div class=\"bx\"><h3>気をつけること<\/h3><ul><li>設定入りのリンクやファイルを受け取った人は、中の学校名と行事を読めます。送る相手に気をつけてください。<\/li><li>子どもの名前など、見られて困ることは書かないでください。<\/li><li>画面が暗くなる機械では、機械の「スリープ」や「画面を消す時間」を長くしてください。<\/li><li>警報や地震の表示はおくれることがあります。子どもの安全に関わる判断は、気象庁や市町村の発表で確かめてください。<\/li><\/ul><\/div><div class=\"bx\"><h3>天気などの出どころ<\/h3><p>天気：<a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com<\/a>（CC BY 4.0、表示用に加工）。警報・台風・地震：<a href=\"https://www.jma.go.jp/\" target=\"_blank\" rel=\"noopener\">気象庁ホームページ<\/a>の情報を加工して表示。天気は、市町村の役所あたりの予報です。<\/p><p class=\"note\">天気などを取りに行くとき、選んだ地域だけを相手のサイトに伝えます。学校名や行事は送りません。ネットにつながらないときは、天気の画面だけ出ません。天気の会社の1日の回数の上限にかかると、予報が出ない日があります。<\/p><\/div>";
 
 /* もとのHTMLを先に取っておく（「ファイルで残す」で使う） */
 const SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
@@ -312,15 +312,17 @@ const IC = {sun:'<circle cx="32" cy="32" r="13" fill="#ffd166"/>' + ln('#ffd166'
  cs:'<circle cx="42" cy="20" r="12" fill="#ffd166"/>' + cloud('#eaf1f7',12), cl:cloud('#e2eaf1',6), rain:cloud('#d3dde6',-2) + ln('#9fd0f5',4,[[22,46,18,57],[34,46,30,57],[46,46,42,57]]), snow:cloud('#e2eaf1',-2) + ln('#fff',5,[[20,47,20,47],[33,47,33,47],[46,47,46,47],[26,57,26,57],[40,57,40,57]]), fog:ln('#dbe4ec',5,[[10,20,54,20],[6,32,58,32],[12,44,52,44]]), st:cloud('#b9c5d1',-4) + '<polygon points="34,36 24,50 31,50 27,61 41,45 33,45" fill="#ffd166"/>'};
 const svg = k => '<svg viewBox="0 0 64 64">' + IC[k] + '</svg>';
 const TIMES = [[7,'登校のころ'],[10,'中休みのころ'],[13,'昼休みのころ'],[15,'下校のころ']];
-let WX = null, AL = '', TY = 0, QK = null;
+let WX = null, AL = '', ALok = false, TY = 0, QK = null;
 const get = (u,ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000); return fetch(u,{signal:c.signal}).then(r => { clearTimeout(t); if (!r.ok) throw 0; return r.json(); }); };
 async function loadWx(){
   const a = area();
+  /* 同じ回線の学校が多いと1日の回数の上限にかかるので、25分以内に取ったものは使いまわす */
+  try { const c = JSON.parse(rd(KEY + '-wx')); if (c && c.a === a[0] && Date.now() - c.at < 15e5 && Date.now() >= c.at && !PREVIEW){ WX = c; rWx(nowD()); if (!paused) show2(); return; } } catch(e){}
   try {
     const j = PREVIEW ? fakeWx() : await get('https://api.open-meteo.com/v1/forecast?latitude=' + a[2] + '&longitude=' + a[3] + '&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code,wind_speed_10m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,weather_code&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=2');
     if (a !== area()) return;
     if (typeof j.current.temperature_2m !== 'number' || !j.hourly.time.length) throw 0;
-    WX = {j:j, at:Date.now(), a:a[0]};
+    WX = {j:j, at:Date.now(), a:a[0]}; if (!PREVIEW) wr(KEY + '-wx', JSON.stringify(WX));
   } catch(e){ if (WX && (WX.a !== area()[0] || Date.now() - WX.at > 3*36e5)) WX = null; }
   rWx(nowD()); if (!paused) show2();
 }
@@ -335,20 +337,26 @@ async function loadJma(){
   try {
     /* 種類ごとの6つの発表がならんで届く。「解除します」だけのものは外し、警戒の強いものを先に出す */
     const j = await get(B + 'warning/data/r8/' + a[4] + '.json'), h = (Array.isArray(j) ? j : [j]).map(x => x && x.headlineText).filter(x => typeof x === 'string');
-    if (a === area()) AL = h.length ? warn(h) : '取得できませんでした';
-  } catch(e){ if (a === area()) AL = '取得できませんでした'; }
+    if (a === area()){ AL = h.length ? warn(h) : '取得できませんでした'; ALok = h.length > 0; }
+  } catch(e){ if (a === area()){ AL = '取得できませんでした'; ALok = false; } }
   try { const j = await get(B + 'typhoon/data/targetTc.json'); TY = Array.isArray(j) ? j.length : 0; } catch(e){ TY = 0; }
   try {                                /* 12時間以内の、国内 震度4以上かM4.5以上、海外 M6.5以上だけ */
     const L = await get(B + 'quake/data/list.json'), I = m => parseInt(m,10) || 0; let hit = null;
     L.forEach(q => { const t = Date.parse(q.at), mg = parseFloat(q.mag), far = /遠地/.test(q.ttl || ''), dom = /震度|震源に関する/.test(q.ttl || ''); if (Date.now() - t > 432e5 || !(far ? mg >= 6.5 : dom && (I(q.maxi) >= 4 || mg >= 4.5))) return; if (!hit || t > hit.t) hit = {t:t, q:q, far:far}; });
     QK = hit;
   } catch(e){ QK = null; }
-  rWx(nowD());
+  rWx(nowD()); if (!paused) show2();
+}
+const JMA = 'https://www.jma.go.jp/bosai/', link = (u,t) => '　<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>';
+function rAlert(a, rain){
+  let h = '<div class="card al"><p>' + esc(a[1]) + 'の警報・注意報：' + esc((AL || '読み込み中').slice(0,160)) + link(JMA + 'warning/#area_type=offices&area_code=' + a[4] + '&lang=ja','くわしく') + (rain ? link(JMA + 'nowc/#zoom:10/lat:' + a[2] + '/lon:' + a[3] + '/colordepth:normal/elements:hrpns','雨雲の動き') : '') + '</p>' + (TY ? '<p class="ty">台風が' + TY + '個、発生しています。' + link(JMA + 'map.html#contents=typhoon','気象庁の台風情報') + '</p>' : '') + '</div>';
+  if (QK && Date.now() - QK.t < 432e5){ const t = new Date(QK.t), q = QK.q, s = String(q.maxi || '').replace('5-','5弱').replace('5+','5強').replace('6-','6弱').replace('6+','6強'); h += '<div class="card qk"><b>' + (QK.far?'海外':'国内') + 'で地震がありました（' + (t.getMonth()+1) + '/' + t.getDate() + ' ' + t.getHours() + ':' + pad(t.getMinutes()) + 'ごろ）</b><br>震源 ' + esc(q.anm || '調査中') + (QK.far || !s ? '' : '　最大震度 ' + esc(s)) + '　M' + esc(q.mag) + link(JMA + 'map.html#contents=earthquake_map','津波などは気象庁で') + '</div>'; }
+  return h;
 }
 function rWx(n){
-  const el = $('s-weather'); if (!WX){ el.innerHTML = ''; return; }
-  const a = area(), j = WX.j, tm = n.getHours() >= 16, key = ymd(addD(n, tm?1:0)), di = j.daily.time.indexOf(key); if (di < 0){ el.innerHTML = ''; return; }
-  const code = tm ? j.daily.weather_code[di] : j.current.weather_code, w = WC[code] || ['—','cl'], r = Math.round, mx = r(j.daily.temperature_2m_max[di]), mn = r(j.daily.temperature_2m_min[di]);
+  const el = $('s-weather'), a = area(), tm = n.getHours() >= 16, key = ymd(addD(n, tm?1:0)), di = WX ? WX.j.daily.time.indexOf(key) : -1;
+  if (di < 0){ el.innerHTML = ALok ? '<h2>気象庁の発表（' + (n.getMonth()+1) + '/' + n.getDate() + ' ' + WD[n.getDay()] + '）</h2>' + rAlert(a, false) + '<div class="card al"><p>天気予報は、今は取得できません。</p></div><div class="src">警報など：気象庁</div>' : ''; return; }
+  const j = WX.j, code = tm ? j.daily.weather_code[di] : j.current.weather_code, w = WC[code] || ['—','cl'], r = Math.round, mx = r(j.daily.temperature_2m_max[di]), mn = r(j.daily.temperature_2m_min[di]);
   const dt = toD(key); let rain = false;
   const cards = TIMES.map(t => {
     const i = j.hourly.time.indexOf(key + 'T' + pad(t[0]) + ':00'); if (i < 0) return '';
@@ -356,11 +364,9 @@ function rWx(n){
     if (pp >= 50 || c[1] === 'rain' || c[1] === 'st') rain = true;
     return '<div class="card' + (!tm && n.getHours() > t[0] ? ' past' : '') + '"><div class="l">' + t[1] + '<small>' + t[0] + '時</small></div><div class="m">' + svg(c[1]) + '<span>' + r(j.hourly.temperature_2m[i]) + '°</span></div><div class="x">' + c[0] + '</div><div class="w' + (ms >= 8 ? ' s' : '') + '">' + (pp == null ? '' : '雨 ' + r(pp) + '%　') + '風 ' + ms + 'm</div></div>';
   }).join('');
-  const J = 'https://www.jma.go.jp/bosai/', link = (u,t) => '　<a href="' + u + '" target="_blank" rel="noopener">' + t + '</a>';
-  let qk = '';
-  if (QK && Date.now() - QK.t < 432e5){ const t = new Date(QK.t), q = QK.q, s = String(q.maxi || '').replace('5-','5弱').replace('5+','5強').replace('6-','6弱').replace('6+','6強'); qk = '<div class="card qk"><b>' + (QK.far?'海外':'国内') + 'で地震がありました（' + (t.getMonth()+1) + '/' + t.getDate() + ' ' + t.getHours() + ':' + pad(t.getMinutes()) + 'ごろ）</b><br>震源 ' + esc(q.anm || '調査中') + (QK.far || !s ? '' : '　最大震度 ' + esc(s)) + '　M' + esc(q.mag) + link(J + 'map.html#contents=earthquake_map','津波などは気象庁で') + '</div>'; }
-  el.innerHTML = '<h2>' + (tm?'明日':'今日') + 'の天気（' + (dt.getMonth()+1) + '/' + dt.getDate() + ' ' + WD[dt.getDay()] + '）' + (PREVIEW?'※見本':'') + '</h2><div class="card wx' + (TY || qk || AL.length > 100 ? ' sm' : '') + '">' + svg(w[1]) + '<div><div class="wp">' + esc(a[0]) + (tm?'　最高気温':'　今の気温') + '</div><div class="wt">' + (tm ? mx : r(j.current.temperature_2m)) + '°</div></div><div><div class="wd1">' + w[0] + '</div><div class="wr">最高 ' + mx + '°　最低 ' + mn + '°</div></div></div>'
-   + '<div class="card al"><p>' + esc(a[1]) + 'の警報・注意報：' + esc((AL || '読み込み中').slice(0,160)) + link(J + 'warning/#area_type=offices&area_code=' + a[4] + '&lang=ja','くわしく') + (rain ? link(J + 'nowc/#zoom:10/lat:' + a[2] + '/lon:' + a[3] + '/colordepth:normal/elements:hrpns','雨雲の動き') : '') + '</p>' + (TY ? '<p class="ty">台風が' + TY + '個、発生しています。' + link(J + 'map.html#contents=typhoon','気象庁の台風情報') + '</p>' : '') + '</div>' + qk + '<div class="dt">' + cards + '</div><div class="src">天気：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>　警報など：気象庁</div>';
+  const al = rAlert(a, rain), small = TY || AL.length > 100 || al.indexOf('card qk') > 0;
+  el.innerHTML = '<h2>' + (tm?'明日':'今日') + 'の天気（' + (dt.getMonth()+1) + '/' + dt.getDate() + ' ' + WD[dt.getDay()] + '）' + (PREVIEW?'※見本':'') + '</h2><div class="card wx' + (small ? ' sm' : '') + '">' + svg(w[1]) + '<div><div class="wp">' + esc(a[0]) + (tm?'　最高気温':'　今の気温') + '</div><div class="wt">' + (tm ? mx : r(j.current.temperature_2m)) + '°</div></div><div><div class="wd1">' + w[0] + '</div><div class="wr">最高 ' + mx + '°　最低 ' + mn + '°</div></div></div>'
+   + al + '<div class="dt">' + cards + '</div><div class="src">天気：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>　警報など：気象庁</div>';
 }
 function fakeWx(){ const d = [0,1].map(i => ymd(addD(nowD(),i))), T = [], h = {t:[],c:[],w:[],p:[]}; d.forEach(k => { for (let i=0;i<24;i++){ T.push(k+'T'+pad(i)+':00'); h.t.push(5+Math.round(7*Math.sin(Math.max(0,(i-6)/18*Math.PI)))); h.c.push(i<9?1:i<14?2:61); h.w.push(3); h.p.push(i<14?10:60); } }); return {current:{temperature_2m:11,weather_code:2},hourly:{time:T,temperature_2m:h.t,weather_code:h.c,wind_speed_10m:h.w,precipitation_probability:h.p},daily:{time:d,temperature_2m_max:[12,13],temperature_2m_min:[4,5],weather_code:[2,61]}}; }
 
@@ -445,7 +451,7 @@ $('set').addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'f-paste') return showPaste();
   if (t.id === 'f-school') C.school = t.value.trim();
-  else if (t.id === 'f-area'){ C.area = t.value; WX = null; AL = ''; loadWx(); loadJma(); }
+  else if (t.id === 'f-area'){ C.area = t.value; WX = null; AL = ''; ALok = false; loadWx(); loadJma(); }
   else if (t.id === 'f-cdn') C.cdn = t.value.trim();
   else if (t.id === 'f-cdd') C.cdd = okDate(t.value) ? t.value : '';
   else if (t.dataset.d){ if (t.value.trim()) C.ev[t.dataset.d] = t.value; else delete C.ev[t.dataset.d]; }
@@ -457,7 +463,7 @@ $('set').addEventListener('click', async ev => {
   const id = ev.target.id;
   if (id === 'm-prev' || id === 'm-next'){ const d = new Date(vm[0], vm[1] + (id === 'm-next' ? 1 : -1), 1); vm = [d.getFullYear(), d.getMonth()]; drawDays(); showPaste(); }
   if (id === 'p-go'){ const r = readPaste($('f-paste').value), k = Object.keys(r.out).sort(); k.forEach(x => C.ev[x] = r.out[x].slice(0,300)); save(); vm = [+k[0].slice(0,4), k[0].slice(5,7)-1]; drawDays(); $('f-paste').value = ''; $('p-go').disabled = true; $('p-msg').className = 'msg'; $('p-msg').textContent = k.length + '日分を予定に入れました。'; }
-  if (id === 'reset' && await ask('学校名・行事・お知らせを全部消します。もとにはもどせません。','全部消す','やめる')){ try { localStorage.removeItem(KEY); } catch(e){} C = blank(); isSample = true; render(); vm = null; drawSet(); stat('全部消しました'); $('set').scrollTop = 0; }
+  if (id === 'reset' && await ask('学校名・行事・お知らせを全部消します。もとにはもどせません。','全部消す','やめる')){ try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-wx'); } catch(e){} C = blank(); isSample = true; render(); vm = null; drawSet(); stat('全部消しました'); $('set').scrollTop = 0; }
 });
 
 /* ---------- 別の機械へ移す ---------- */
@@ -494,7 +500,7 @@ async function fromLink(){
   const m = location.hash.match(/^#s=([\w-]+)/); if (!m || rd(KEY + '-link') === m[1].slice(0,4000)) return;
   const c = await dec(m[1]); if (!c){ await ask('リンクが途中で切れているようです。送った人に、もう一度送ってもらってください。','わかりました','閉じる'); return; }
   const own = !isSample && (C.school || Object.keys(C.ev).length);
-  if (!own || await ask('「' + (c.school || '学校名なし') + '」の設定が届きました。今の設定と入れかえますか？','入れかえる','今のまま使う')){ C = c; isSample = false; save(); WX = null; AL = ''; loadWx(); loadJma(); }
+  if (!own || await ask('「' + (c.school || '学校名なし') + '」の設定が届きました。今の設定と入れかえますか？','入れかえる','今のまま使う')){ C = c; isSample = false; save(); WX = null; AL = ''; ALok = false; loadWx(); loadJma(); }
   wr(KEY + '-link', m[1].slice(0,4000));
 }
 
@@ -517,7 +523,7 @@ setInterval(async () => { const n = nowD(); if (paused || n.getHours() !== 5 || 
   const a = parse(rd(KEY)), b = EMBED ? clean(EMBED) : null, c = a && b ? (b.at > a.at ? b : a) : a || b;
   if (c){ C = c; isSample = false; } else C = sample();
   size(); tick(); show(list()[0]); setInterval(tick, 1000); awake(); wake();
-  loadWx(); loadJma(); setInterval(loadWx, 6e5); setInterval(loadJma, 6e5);
+  loadWx(); loadJma(); setInterval(loadWx, 18e5); setInterval(loadJma, 6e5);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   fromLink();
 })();
